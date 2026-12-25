@@ -324,6 +324,9 @@
   <section id="view-history" style="display:none">
     <div class="card">
       <h2>Pressupostos desats</h2>
+      <div class="field">
+        <input type="text" id="hist-search" placeholder="Cerca pel nom del client...">
+      </div>
       <div class="hist-sort">
         <button type="button" class="hist-sort-btn" data-field="updatedAt">Data</button>
         <button type="button" class="hist-sort-btn" data-field="total">Preu</button>
@@ -1061,13 +1064,28 @@ document.querySelectorAll(".hist-sort-btn").forEach(btn=>{
   });
 });
 
+/* ---------- Cerca per nom de client ---------- */
+let historySearchQuery = "";
+document.getElementById("hist-search").addEventListener("input", (e)=>{
+  historySearchQuery = e.target.value;
+  renderHistory();
+});
+function filteredHistory(){
+  const arr = sortedHistory();
+  const q = historySearchQuery.trim().toLowerCase();
+  if(!q) return arr;
+  return arr.filter(item => ((item.client&&item.client.name)||"").toLowerCase().includes(q));
+}
+
 function renderHistory(){
   applyHistorySortUI();
   const wrap=document.getElementById("hist-list");
   wrap.innerHTML="";
   if(!sbReady){ wrap.innerHTML='<p class="empty-note">Inicia sessió per veure l\'historial compartit.</p>'; return; }
   if(historyCache.length===0){ wrap.innerHTML='<p class="empty-note">Encara no hi ha cap pressupost desat.</p>'; return; }
-  sortedHistory().forEach(q=>{
+  const list = filteredHistory();
+  if(list.length===0){ wrap.innerHTML='<p class="empty-note">Cap resultat per a aquesta cerca.</p>'; return; }
+  list.forEach(q=>{
     const row=document.createElement("div"); row.className="hist-row";
     const info=document.createElement("div"); info.className="info";
     const b=document.createElement("b"); b.textContent=(q.client&&q.client.name)?q.client.name:"(sense nom)"; info.appendChild(b);
