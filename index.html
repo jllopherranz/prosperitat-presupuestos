@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<title>Pressupostos La Prosperitat</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pressupostos">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  /* Palette: tokens taken from La Prosperitat's own mark (stacked panes, blue>cyan>mint>lime). --accent is a deepened version of the logo blue, kept AA-legible with white text; the four --brand-* hues are used as pure decoration (stripe, logo) and as category identity colors. Layout: header + single centered column, stepper wizard above a growing line-item list. */
+  :root{
+    --bg:#f2f5f6;
+    --surface:#ffffff;
+    --surface-2:#eaeff1;
+    --text:#182226;
+    --muted:#5c6b72;
+    --border:#d7dfe2;
+    --accent:#0b7da0;
+    --accent-ink:#ffffff;
+    --accent-soft:#e1f3f8;
+    --danger:#b8392b;
+    --danger-soft:#fbe9e6;
+    --success:#1f7a53;
+    --success-soft:#e5f3eb;
+    --brand-blue:#00abe1;
+    --brand-cyan:#00f3f2;
+    --brand-mint:#40e793;
+    --brand-lime:#b8db59;
+    --cat-vidre:#00abe1;
+    --cat-alumini:#00b4c2;
+    --cat-mampares:#16a37a;
+    --cat-mosquiteres:#9bc440;
+    --cat-altres:#8a94a6;
+    --header-bg:#0d2733;
+    color-scheme:light;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Work Sans",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.disp{font-family:"Archivo",system-ui,sans-serif; font-weight:800; text-wrap:balance;}
+  button{font-family:inherit;}
+  input,select,textarea{font-family:inherit; font-size:16px;}
+
+  .auth-gate{
+    position:fixed; inset:0; z-index:100; background:var(--header-bg);
+    display:flex; align-items:center; justify-content:center; padding:20px;
+  }
+  .auth-box{
+    background:var(--surface); border-radius:16px; padding:28px 24px; max-width:340px; width:100%;
+    text-align:center; box-shadow:0 20px 50px rgba(0,0,0,.35);
+  }
+  .auth-box img{width:56px; height:56px; border-radius:12px; margin-bottom:10px;}
+  .auth-box h2{font-size:18px; margin:0 0 6px;}
+  .auth-box p{font-size:13px; color:var(--muted); margin:0 0 16px;}
+  .auth-box input{
+    width:100%; padding:11px 12px; border:1.5px solid var(--border); border-radius:9px; margin-bottom:12px; text-align:center;
+  }
+  .auth-box input:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);}
+  .auth-error{color:var(--danger); font-size:12.5px; margin:10px 0 0 !important;}
+
+  header.topbar{
+    position:sticky; top:0; z-index:20;
+    background:var(--header-bg); color:#fff;
+    padding:calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+  }
+  header.topbar::after{
+    content:""; position:absolute; left:0; right:0; bottom:0; height:4px;
+    background:linear-gradient(90deg, var(--brand-blue), var(--brand-cyan), var(--brand-mint), var(--brand-lime));
+  }
+  header.topbar .brand{display:flex; align-items:center; gap:10px; line-height:1.1;}
+  header.topbar .brand img{width:34px; height:34px; display:block; border-radius:7px;}
+  header.topbar .brand .txt{display:flex; flex-direction:column;}
+  header.topbar .brand b{font-family:"Archivo"; font-size:17px; letter-spacing:.2px;}
+  header.topbar .brand span{font-size:11px; color:#9fb3bc; letter-spacing:.4px; text-transform:uppercase;}
+  nav.tabs{display:flex; gap:6px; background:rgba(255,255,255,.08); padding:4px; border-radius:10px;}
+  nav.tabs button{
+    border:none; background:transparent; color:#cfe0e5; padding:8px 14px; border-radius:7px;
+    font-weight:600; font-size:14px; cursor:pointer;
+  }
+  nav.tabs button.active{background:var(--accent); color:#fff;}
+
+  .lang-toggle{display:flex; gap:6px; background:var(--surface-2); padding:4px; border-radius:9px; width:fit-content;}
+  .lang-btn{border:none; background:transparent; color:var(--muted); padding:7px 14px; border-radius:6px; font-weight:600; font-size:13px; cursor:pointer;}
+  .lang-btn.active{background:var(--accent); color:#fff;}
+
+  main{max-width:720px; margin:0 auto; padding:16px max(16px, env(safe-area-inset-right)) calc(140px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));}
+  .card{
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    padding:16px; margin-bottom:14px;
+  }
+  .card h2{font-size:15px; margin:0 0 12px; color:var(--text); display:flex; align-items:center; gap:8px;}
+  .card h2 .tag{
+    font-size:11px; background:var(--accent-soft); color:var(--accent); border-radius:999px;
+    padding:2px 9px; font-family:"Work Sans"; font-weight:700; letter-spacing:.3px; text-transform:uppercase;
+  }
+
+  .field{margin-bottom:12px;}
+  .field label{display:block; font-size:12.5px; font-weight:600; color:var(--muted); margin-bottom:5px;}
+  .field input[type=text],.field input[type=tel],.field input[type=number],.field select,.field textarea{
+    width:100%; padding:10px 11px; border:1.5px solid var(--border); border-radius:9px; background:#fff; color:var(--text);
+  }
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);}
+  .field textarea{resize:vertical; min-height:56px;}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .dict-wrap{position:relative;}
+  .dict-btn{
+    position:absolute; right:6px; top:28px; width:30px; height:30px; border-radius:50%;
+    border:1.5px solid var(--border); background:#fff; color:var(--muted); cursor:pointer; font-size:14px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .dict-btn.listening{background:var(--danger); border-color:var(--danger); color:#fff; animation:pulse 1.1s infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(184,57,43,.5);}50%{box-shadow:0 0 0 7px rgba(184,57,43,0);}}
+
+  .stepper{display:flex; gap:6px; margin-bottom:14px;}
+  .stepper div{flex:1; height:4px; border-radius:3px; background:var(--border);}
+  .stepper div.done{background:var(--accent);}
+  .stepper div.now{background:var(--accent); opacity:.55;}
+
+  .opt-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:9px;}
+  @media(min-width:480px){.opt-grid{grid-template-columns:repeat(3,1fr);}}
+  .opt-card{
+    border:1.5px solid var(--border); border-radius:11px; padding:12px 10px; background:#fff;
+    cursor:pointer; text-align:left; font-weight:600; font-size:13.5px; color:var(--text);
+    display:flex; flex-direction:column; gap:6px; min-height:64px;
+  }
+  .opt-card .swatch{width:22px; height:7px; border-radius:4px; background:var(--accent);}
+  .opt-card:hover{border-color:var(--accent);}
+  .opt-card.selected{border-color:var(--accent); background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent);}
+
+  .chip-grid{display:flex; flex-wrap:wrap; gap:7px;}
+  .chip{
+    border:1.5px solid var(--border); background:#fff; color:var(--text); border-radius:999px;
+    padding:8px 14px; font-size:13px; font-weight:600; cursor:pointer; transition:background .12s, border-color .12s, color .12s;
+  }
+  .chip:hover{border-color:var(--accent);}
+  .chip.selected{background:var(--accent); border-color:var(--accent); color:#fff;}
+
+  .wizard-actions{display:flex; justify-content:space-between; gap:10px; margin-top:4px;}
+  .btn{
+    border:none; border-radius:9px; padding:11px 16px; font-weight:700; font-size:14px; cursor:pointer;
+    display:inline-flex; align-items:center; gap:7px; justify-content:center;
+  }
+  .btn-primary{background:var(--accent); color:#fff;}
+  .btn-primary:disabled{background:#9fb9c2; cursor:not-allowed;}
+  .btn-ghost{background:var(--surface-2); color:var(--text);}
+  .btn-danger{background:var(--danger-soft); color:var(--danger);}
+  .btn-sm{padding:7px 11px; font-size:12.5px; border-radius:7px;}
+  .btn-block{width:100%;}
+
+  .price-hint{
+    font-size:12.5px; background:var(--accent-soft); color:var(--accent); border-radius:9px; padding:8px 10px;
+    display:flex; align-items:center; justify-content:space-between; gap:8px; margin:-2px 0 12px;
+  }
+  .price-hint button{border:none; background:var(--accent); color:#fff; border-radius:6px; padding:5px 9px; font-size:11.5px; font-weight:700; cursor:pointer;}
+
+  .line-item{
+    border:1.5px solid var(--border); border-left:4px solid var(--cat-color, var(--accent)); border-radius:11px; padding:12px 12px 12px 10px; margin-bottom:9px;
+    display:flex; justify-content:space-between; gap:10px; align-items:flex-start;
+  }
+  .line-item .info b{display:block; font-size:14px;}
+  .line-item .info .attrs{font-size:12.5px; color:var(--muted); margin-top:2px;}
+  .line-item .info .meas{font-size:12.5px; color:var(--muted); margin-top:4px;}
+  .line-item .right{text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:6px; white-space:nowrap;}
+  .line-item .right b{font-size:15px;}
+  .line-item .icons{display:flex; gap:6px;}
+  .icon-btn{
+    width:28px; height:28px; border-radius:7px; border:1.5px solid var(--border); background:#fff;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--muted); font-size:13px;
+  }
+  .empty-note{color:var(--muted); font-size:13.5px; text-align:center; padding:18px 6px;}
+
+  .totals{display:flex; flex-direction:column; gap:7px; margin-top:4px; border-top:1.5px dashed var(--border); padding-top:12px;}
+  .totals .r{display:flex; justify-content:space-between; font-size:14px; color:var(--muted);}
+  .totals .r.total{font-size:19px; color:var(--text); font-weight:800; font-family:"Archivo";}
+  .iva-edit{display:flex; align-items:center; gap:6px;}
+  .iva-edit input{width:52px; padding:4px 6px; border:1px solid var(--border); border-radius:6px; text-align:right;}
+
+  .export-row{display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:14px;}
+  .export-row .btn{font-size:13px;}
+  a.wa-link{text-decoration:none;}
+
+  .hist-row{
+    border:1.5px solid var(--border); border-radius:11px; padding:12px; margin-bottom:9px; cursor:pointer;
+    display:flex; justify-content:space-between; gap:10px; align-items:center;
+  }
+  .hist-row:hover{border-color:var(--accent);}
+  .hist-row .info b{display:block; font-size:14px;}
+  .hist-row .info span{font-size:12.5px; color:var(--muted);}
+  .hist-row .amount{font-weight:800; font-family:"Archivo"; font-size:15px;}
+  .status-chip{font-size:10.5px; font-weight:700; text-transform:uppercase; padding:2px 8px; border-radius:999px; background:var(--success-soft); color:var(--success); margin-left:8px;}
+
+  .banner{
+    background:#fff7e6; border:1px solid #f1d58a; color:#7a5b06; border-radius:10px; padding:10px 12px;
+    font-size:12.5px; margin-bottom:14px; display:none;
+  }
+  .banner.show{display:block;}
+
+  .dict-tip{
+    background:var(--accent-soft); color:var(--accent); border-radius:10px; padding:9px 12px;
+    font-size:12px; margin:0 0 14px; line-height:1.4;
+  }
+
+  #toast{
+    position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translate(-50%,0); background:var(--text); color:#fff;
+    padding:10px 18px; border-radius:999px; font-size:13.5px; font-weight:600; opacity:0; pointer-events:none;
+    transition:opacity .25s, transform .25s; z-index:50; max-width:90vw; text-align:center;
+  }
+  #toast.show{opacity:1; transform:translate(-50%,-6px);}
+
+  footer.foot{max-width:720px; margin:0 auto; padding:4px 16px 30px; color:var(--muted); font-size:11.5px; text-align:center;}
+  footer.foot button{background:none; border:none; color:var(--muted); text-decoration:underline; font-size:11.5px; cursor:pointer; padding:0; margin-top:6px;}
+</style>
+</head>
+<body>
+
+<div id="auth-gate" class="auth-gate">
+  <div class="auth-box">
+    <img src="logo.png" alt="La Prosperitat">
+    <h2>Pressupostos La Prosperitat</h2>
+    <p>Introdueix la contrasenya de l'equip per entrar.</p>
+    <input type="password" id="auth-password" placeholder="Contrasenya">
+    <button type="button" id="auth-submit" class="btn btn-primary btn-block">Entrar</button>
+    <p id="auth-error" class="auth-error" style="display:none">Contrasenya incorrecta.</p>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <img src="logo.png" alt="La Prosperitat">
+    <div class="txt"><b>La Prosperitat</b><span>Cristalleria i alumini</span></div>
+  </div>
+  <nav class="tabs">
+    <button data-tab="new" class="active">Nou pressupost</button>
+    <button data-tab="history">Historial</button>
+  </nav>
+</header>
+
+<main>
+  <div id="banner" class="banner"></div>
+
+  <section id="view-new">
+    <p class="dict-tip">&#128161; El botó de micròfon de l'app (&#127908;) només funciona a Chrome/Edge o a l'ordinador. A l'iPhone no sortirà, però pots igualment prémer qualsevol camp de text i dictar amb el micròfon del propi teclat d'iOS.</p>
+    <div class="card">
+      <h2>Client i obra</h2>
+      <div class="field">
+        <label>Idioma del pressupost (PDF i WhatsApp al client)</label>
+        <div class="lang-toggle">
+          <button type="button" class="lang-btn" data-lang="ca">Català</button>
+          <button type="button" class="lang-btn" data-lang="es">Castellà</button>
+        </div>
+      </div>
+      <div class="field dict-wrap">
+        <label for="c-name">Nom del client</label><input type="text" id="c-name">
+        <button type="button" class="dict-btn" data-dict-target="c-name" title="Dictar" style="display:none">&#127908;</button>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="c-phone">Telèfon</label><input type="tel" id="c-phone"></div>
+        <div class="field"><label for="c-date">Data</label><input type="text" id="c-date" readonly></div>
+      </div>
+      <div class="field dict-wrap">
+        <label for="c-address">Adreça / obra</label><input type="text" id="c-address">
+        <button type="button" class="dict-btn" data-dict-target="c-address" title="Dictar" style="display:none">&#127908;</button>
+      </div>
+      <div class="field dict-wrap">
+        <label for="c-notes">Notes generals</label>
+        <textarea id="c-notes" placeholder="Observacions de la visita, condicions especials..."></textarea>
+        <button type="button" class="dict-btn" data-dict-target="c-notes" title="Dictar" style="display:none">&#127908;</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Afegir partida <span class="tag" id="wizard-tag">pas 1 de 3</span></h2>
+      <div class="stepper"><div id="st1"></div><div id="st2"></div><div id="st3"></div></div>
+      <div id="wizard-body"></div>
+      <div class="wizard-actions">
+        <button class="btn btn-ghost" id="wz-back">Enrere</button>
+        <button class="btn btn-primary" id="wz-next">Següent</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Pressupost en curs <span class="tag" id="lines-count">0 partides</span></h2>
+      <div id="lines-list"></div>
+      <div class="totals">
+        <div class="r"><span>Subtotal</span><b id="t-subtotal">0,00 €</b></div>
+        <div class="r">
+          <span class="iva-edit">IVA <input type="number" id="t-iva" value="21" min="0" max="100">%</span>
+          <b id="t-ivaamount">0,00 €</b>
+        </div>
+        <div class="r total"><span>Total</span><span id="t-total">0,00 €</span></div>
+      </div>
+      <div class="export-row">
+        <button class="btn btn-primary btn-block" id="btn-save">&#128190; Desar pressupost</button>
+        <button class="btn btn-ghost btn-block" id="btn-pdf">&#128196; Genera PDF</button>
+        <button class="btn btn-ghost btn-block" id="btn-copy">&#128203; Copia per Factusol</button>
+        <a class="wa-link" id="btn-wa" href="#" target="_blank" rel="noopener"><button class="btn btn-ghost btn-block" type="button">&#128241; Envia per WhatsApp</button></a>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-history" style="display:none">
+    <div class="card">
+      <h2>Pressupostos desats</h2>
+      <div id="hist-list"><div class="empty-note">Carregant historial…</div></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  La Prosperitat · Carrer del Poeta Masifern, 5 · 08016 Barcelona · 93 354 34 29 · info@laprosperitat.net
+  <br><button type="button" id="btn-logout">Tanca la sessió</button>
+</footer>
+<div id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- Dades del sector: categories, subtipus i atributs ---------- */
+const CATS = [
+  {key:"vidre", label:"Vidre", color:"var(--cat-vidre)", subtypes:[
+    {key:"cambra", label:"Vidre de cambra (doble/triple)", unit:"m2", attrs:["gruix","aspecte"]},
+    {key:"laminat", label:"Vidre laminat (seguretat)", unit:"m2", attrs:["gruix","aspecte"]},
+    {key:"temperat", label:"Vidre temperat", unit:"m2", attrs:["gruix","aspecte"]},
+    {key:"mirall", label:"Miralls", unit:"m2", attrs:["aspecte"]},
+    {key:"decoratiu", label:"Vidre decoratiu / imprès", unit:"m2", attrs:["descripcio"]},
+    {key:"portavidre", label:"Porta de vidre (sense marc)", unit:"m2", attrs:["sistema","gruix","aspecte"]},
+    {key:"sostrevidre", label:"Sostre / claraboia de vidre", unit:"m2", attrs:["gruix","aspecte"]},
+    {key:"vitrina", label:"Vitrina / aparador de vidre", unit:"unitat", attrs:["gruix","descripcio"]},
+    {key:"taula", label:"Taules i prestatges", unit:"unitat", attrs:["gruix","descripcio"]},
+    {key:"escala", label:"Escales de vidre", unit:"unitat", attrs:["gruix","descripcio"]},
+    {key:"baranavidre", label:"Barana de vidre", unit:"ml", attrs:["gruix","descripcio"]},
+  ]},
+  {key:"alumini", label:"Alumini", color:"var(--cat-alumini)", subtypes:[
+    {key:"finestra", label:"Finestres", unit:"m2", attrs:["sistema","acabat","rpt","vidre"]},
+    {key:"porta", label:"Portes (balcó / corredora)", unit:"m2", attrs:["sistema","acabat","rpt","vidre"]},
+    {key:"portaentrada", label:"Porta d'entrada / portal (habitatge)", unit:"unitat", attrs:["acabat","rpt","descripcio"]},
+    {key:"portaautomatica", label:"Porta automàtica (local / comerç)", unit:"m2", attrs:["sistema","acabat","rpt","vidre"]},
+    {key:"mallorquina", label:"Persianes mallorquines", unit:"m2", attrs:["acabat","lama"]},
+    {key:"baranaalumini", label:"Baranes d'alumini", unit:"ml", attrs:["acabat","descripcio"]},
+    {key:"armari", label:"Armaris d'alumini", unit:"unitat", attrs:["acabat","descripcio"]},
+    {key:"reixa", label:"Reixes", unit:"m2", attrs:["acabat","descripcio"]},
+    {key:"sostrealumini", label:"Fals sostre d'alumini (bany)", unit:"m2", attrs:["acabat","descripcio"]},
+    {key:"valla", label:"Separació de terrassa / pati (lama o vidre)", unit:"ml", attrs:["acabat","descripcio"]},
+  ]},
+  {key:"mampares", label:"Mampares", color:"var(--cat-mampares)", subtypes:[
+    {key:"fixa", label:"Fixa", unit:"m2", attrs:["vidre","acabat"]},
+    {key:"corredera", label:"Corredera", unit:"m2", attrs:["vidre","acabat"]},
+    {key:"abatible", label:"Abatible", unit:"m2", attrs:["vidre","acabat"]},
+    {key:"angular", label:"Angular", unit:"m2", attrs:["vidre","acabat"]},
+    {key:"cortina", label:"Cortina de vidre (tancament de terrassa)", unit:"ml", attrs:["vidre","acabat"]},
+  ]},
+  {key:"mosquiteres", label:"Mosquiteres", color:"var(--cat-mosquiteres)", subtypes:[
+    {key:"corredera", label:"Corredera", unit:"m2", attrs:["acabat","teixit"]},
+    {key:"enrotllable", label:"Enrotllable", unit:"m2", attrs:["acabat","teixit"]},
+    {key:"fixa", label:"Fixa / practicable", unit:"m2", attrs:["acabat","teixit"]},
+    {key:"plissada", label:"Plissada", unit:"m2", attrs:["acabat","teixit"]},
+  ]},
+  {key:"altres", label:"Altres / instal·lacions", color:"var(--cat-altres)", subtypes:[
+    {key:"especial", label:"Obra especial / a mida", unit:"unitat", attrs:["descripcio"]},
+  ]},
+];
+
+const ATTR_META = {
+  sistema: {label:"Sistema d'obertura", type:"select", options:["Corredissa","Practicable","Oscil·lobatent","Fixa","Plegable (fuelle)"]},
+  acabat: {label:"Acabat", type:"select", options:["Blanc estàndard","Lacat (RAL)","Anoditzat","Imitació fusta"]},
+  rpt: {label:"Trencament de pont tèrmic", type:"select", options:["Amb RPT","Sense RPT"]},
+  vidre: {label:"Tipus de vidre", type:"select", options:["Senzill","Doble (càmera)","Laminat de seguretat","Control solar","Baix emissiu"]},
+  gruix: {label:"Gruix", type:"select", options:["4 mm","5 mm","6 mm","8 mm","10 mm","12 mm","15 mm","19 mm"]},
+  aspecte: {label:"Aspecte", type:"select", options:["Transparent","Mate / esmerilat","Serigrafiat"]},
+  lama: {label:"Tipus de lama", type:"select", options:["Lama fixa","Lama orientable"]},
+  teixit: {label:"Teixit", type:"select", options:["Fibra de vidre","Fibra de niló","Metàl·lic reforçat"]},
+  descripcio: {label:"Descripció / detall", type:"text", dict:true},
+};
+
+// Colors disponibles segons l'acabat triat (camp dependent, renderitzat després de "acabat").
+const COLOR_OPTIONS_BY_ACABAT = {
+  "Lacat (RAL)": ["RAL 9010 – Blanc pur","RAL 9016 – Blanc tràfic","RAL 9006 – Alumini blanc","RAL 9007 – Alumini gris","RAL 7016 – Gris antracita","RAL 7021 – Negre verdós","RAL 7043 – Gris ciment","RAL 8014 – Marró sépia","RAL 8019 – Marró grisós","Altre RAL (indicar a Observacions)"],
+  "Anoditzat": ["Natural (plata mat)","Bronze clar","Bronze mig","Bronze fosc","Negre anoditzat","Xampany / daurat"],
+  "Imitació fusta": ["Roure (roble)","Nogal","Sapin / pi","Wengué","Cedre"],
+};
+
+/* ---------- Traducció al castellà del pressupost final (PDF / WhatsApp) ----------
+   La interfície de treball (aquesta app) queda sempre en català; només el document
+   que rep el client es tradueix, segons l'idioma triat al client. */
+const ES_CAT = {vidre:"Vidrio", alumini:"Aluminio", mampares:"Mamparas", mosquiteres:"Mosquiteras", altres:"Otros / instalaciones"};
+const ES_SUB = {
+  "vidre.cambra":"Vidrio de cámara (doble/triple)", "vidre.laminat":"Vidrio laminado (seguridad)",
+  "vidre.temperat":"Vidrio templado", "vidre.mirall":"Espejos", "vidre.decoratiu":"Vidrio decorativo / impreso",
+  "vidre.portavidre":"Puerta de vidrio (sin marco)", "vidre.sostrevidre":"Techo / claraboya de vidrio",
+  "vidre.vitrina":"Vitrina / escaparate de vidrio",
+  "vidre.taula":"Mesas y estantes", "vidre.escala":"Escaleras de vidrio", "vidre.baranavidre":"Barandilla de vidrio",
+  "alumini.finestra":"Ventanas", "alumini.porta":"Puertas (balcón / corredera)",
+  "alumini.portaentrada":"Puerta de entrada / portal (vivienda)",
+  "alumini.portaautomatica":"Puerta automática (local / comercio)",
+  "alumini.mallorquina":"Persianas mallorquinas",
+  "alumini.baranaalumini":"Barandillas de aluminio", "alumini.armari":"Armarios de aluminio", "alumini.reixa":"Rejas",
+  "alumini.sostrealumini":"Falso techo de aluminio (baño)", "alumini.valla":"Separación de terraza / patio (lama o vidrio)",
+  "mampares.fixa":"Fija", "mampares.corredera":"Corredera", "mampares.abatible":"Abatible", "mampares.angular":"Angular",
+  "mampares.cortina":"Cortina de vidrio (cerramiento de terraza)",
+  "mosquiteres.corredera":"Corredera", "mosquiteres.enrotllable":"Enrollable", "mosquiteres.fixa":"Fija / practicable",
+  "mosquiteres.plissada":"Plisada", "altres.especial":"Obra especial / a medida",
+};
+const ES_ATTR_LABEL = {
+  sistema:"Sistema de apertura", acabat:"Acabado", color:"Color", rpt:"Rotura de puente térmico",
+  vidre:"Tipo de vidrio", gruix:"Grosor", aspecte:"Aspecto", lama:"Tipo de lama", teixit:"Tejido", descripcio:"Descripción / detalle",
+};
+const ES_OPTION = {
+  sistema: {"Corredissa":"Corredera","Practicable":"Practicable","Oscil·lobatent":"Oscilobatiente","Fixa":"Fija","Plegable (fuelle)":"Plegable (fuelle)"},
+  acabat: {"Blanc estàndard":"Blanco estándar","Lacat (RAL)":"Lacado (RAL)","Anoditzat":"Anodizado","Imitació fusta":"Imitación madera"},
+  rpt: {"Amb RPT":"Con RPT","Sense RPT":"Sin RPT"},
+  vidre: {"Senzill":"Sencillo","Doble (càmera)":"Doble (cámara)","Laminat de seguretat":"Laminado de seguridad","Control solar":"Control solar","Baix emissiu":"Bajo emisivo"},
+  aspecte: {"Transparent":"Transparente","Mate / esmerilat":"Mate / esmerilado","Serigrafiat":"Serigrafiado"},
+  lama: {"Lama fixa":"Lama fija","Lama orientable":"Lama orientable"},
+  teixit: {"Fibra de vidre":"Fibra de vidrio","Fibra de niló":"Fibra de nylon","Metàl·lic reforçat":"Metálico reforzado"},
+  color: {
+    "RAL 9010 – Blanc pur":"RAL 9010 – Blanco puro", "RAL 9016 – Blanc tràfic":"RAL 9016 – Blanco tráfico",
+    "RAL 9006 – Alumini blanc":"RAL 9006 – Aluminio blanco", "RAL 9007 – Alumini gris":"RAL 9007 – Aluminio gris",
+    "RAL 7016 – Gris antracita":"RAL 7016 – Gris antracita", "RAL 7021 – Negre verdós":"RAL 7021 – Negro verdoso",
+    "RAL 7043 – Gris ciment":"RAL 7043 – Gris cemento", "RAL 8014 – Marró sépia":"RAL 8014 – Marrón sepia",
+    "RAL 8019 – Marró grisós":"RAL 8019 – Marrón grisáceo", "Altre RAL (indicar a Observacions)":"Otro RAL (indicar en Observaciones)",
+    "Natural (plata mat)":"Natural (plata mate)", "Bronze clar":"Bronce claro", "Bronze mig":"Bronce medio",
+    "Bronze fosc":"Bronce oscuro", "Negre anoditzat":"Negro anodizado", "Xampany / daurat":"Champán / dorado",
+    "Roure (roble)":"Roble", "Nogal":"Nogal", "Sapin / pi":"Sapín / pino", "Wengué":"Wengué", "Cedre":"Cedro",
+  },
+};
+const OUT_I18N = {
+  ca: {
+    presupuesto:"PRESSUPOST", num:"Núm.", data:"Data", client:"Client", nom:"Nom", telefon:"Telèfon", adreca:"Adreça / obra",
+    descripcio:"Descripció", mides:"Mides / Uds.", preu:"Preu", import:"Import", subtotal:"Subtotal", iva:"IVA", total:"TOTAL",
+    notes:"Notes", disclaimer:"Pressupost orientatiu, subjecte a confirmació de mides definitives en obra. Vàlid 30 dies des de la data d'emissió.",
+    subtitol:"Cristalleria i alumini", waTitle:"Pressupost La Prosperitat", waFooter:"(Pressupost orientatiu. El PDF complet s'adjunta per separat.)",
+  },
+  es: {
+    presupuesto:"PRESUPUESTO", num:"Núm.", data:"Fecha", client:"Cliente", nom:"Nombre", telefon:"Teléfono", adreca:"Dirección / obra",
+    descripcio:"Descripción", mides:"Medidas / Uds.", preu:"Precio", import:"Importe", subtotal:"Subtotal", iva:"IVA", total:"TOTAL",
+    notes:"Notas", disclaimer:"Presupuesto orientativo, sujeto a confirmación de medidas definitivas en obra. Válido 30 días desde la fecha de emisión.",
+    subtitol:"Cristalería y aluminio", waTitle:"Presupuesto La Prosperitat", waFooter:"(Presupuesto orientativo. El PDF completo se adjunta por separado.)",
+  },
+};
+function trCatLabel(catKey, lang){ return lang==="es" ? (ES_CAT[catKey]||catOf(catKey).label) : catOf(catKey).label; }
+function trSubLabel(catKey, subKey, lang){
+  const sub = subOf(catKey, subKey);
+  return lang==="es" ? (ES_SUB[catKey+"."+subKey]||sub.label) : sub.label;
+}
+function trOption(attrKey, val, lang){
+  if(lang!=="es" || !val) return val;
+  return (ES_OPTION[attrKey] && ES_OPTION[attrKey][val]) || val;
+}
+function lineOut(line, lang){
+  if(lang!=="es") return {title:line.title, attrsText:line.attrsText, dimsText:line.dimsText};
+  const sub = subOf(line.catKey, line.subKey);
+  const title = trCatLabel(line.catKey,lang)+" — "+trSubLabel(line.catKey,line.subKey,lang);
+  const attrsText = (sub.attrs||[]).map(k=>{
+    if(k==="acabat"){
+      if(line.attrsObj.color) return trOption("color", line.attrsObj.color, lang);
+      return line.attrsObj.acabat ? trOption("acabat", line.attrsObj.acabat, lang) : "";
+    }
+    return line.attrsObj[k] ? trOption(k, line.attrsObj[k], lang) : "";
+  }).filter(Boolean).join(" · ");
+  let dimsText;
+  if(line.unit==="m2"){
+    const w=parseFloat(line.dimsRaw.w)||0, h=parseFloat(line.dimsRaw.h)||0;
+    dimsText = line.qty+" × "+w.toLocaleString("es-ES")+"×"+h.toLocaleString("es-ES")+" cm";
+  } else if(line.unit==="ml"){
+    const len=parseFloat(line.dimsRaw.length)||0;
+    dimsText = line.qty+" × "+len.toLocaleString("es-ES")+" m";
+  } else {
+    dimsText = line.qty+" unidad(es)"+(line.dimsRaw.length? " · "+line.dimsRaw.length : "");
+  }
+  return {title, attrsText, dimsText};
+}
+
+function catOf(key){ return CATS.find(c=>c.key===key); }
+function subOf(catKey, subKey){ const c=catOf(catKey); return c && c.subtypes.find(s=>s.key===subKey); }
+function buildChipGroup(options, currentValue, onSelect){
+  const grid=document.createElement("div"); grid.className="chip-grid";
+  options.forEach(o=>{
+    const chip=document.createElement("button"); chip.type="button";
+    chip.className="chip"+(currentValue===o?" selected":""); chip.textContent=o;
+    chip.addEventListener("click", ()=>{
+      grid.querySelectorAll(".chip").forEach(c=>c.classList.remove("selected"));
+      chip.classList.add("selected");
+      onSelect(o);
+    });
+    grid.appendChild(chip);
+  });
+  return grid;
+}
+function fillColorOptions(container, acabat, currentValue){
+  let opts = COLOR_OPTIONS_BY_ACABAT[acabat] || [];
+  const wrap = document.getElementById("color-field-wrap");
+  container.innerHTML = "";
+  if(!opts.length){ if(wrap) wrap.style.display="none"; state.draft.attrs.color=""; return; }
+  if(wrap) wrap.style.display="";
+  if(!opts.includes(currentValue)){ state.draft.attrs.color=""; currentValue=""; }
+  opts.forEach(o=>{
+    const chip=document.createElement("button"); chip.type="button";
+    chip.className="chip"+(currentValue===o?" selected":""); chip.textContent=o;
+    chip.addEventListener("click", ()=>{
+      container.querySelectorAll(".chip").forEach(c=>c.classList.remove("selected"));
+      chip.classList.add("selected");
+      state.draft.attrs.color=o;
+    });
+    container.appendChild(chip);
+  });
+}
+function updateColorOptions(){
+  const grid = document.getElementById("attr-color");
+  if(!grid) return;
+  fillColorOptions(grid, state.draft.attrs.acabat, state.draft.attrs.color);
+}
+function money(n){ return (Math.round((n||0)*100)/100).toLocaleString("ca-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" €"; }
+function esc(s){ return String(s==null?"":s); }
+function uid(){ return "l"+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function todayStr(){
+  const d=new Date();
+  return d.toLocaleDateString("ca-ES",{day:"2-digit",month:"2-digit",year:"numeric"});
+}
+
+/* ---------- Estat ---------- */
+function freshDraft(){ return {step:1, catKey:null, subKey:null, attrs:{}, w:"", h:"", length:"", qty:1, price:"", notes:"", editingLineId:null}; }
+function freshState(){
+  return {
+    tab:"new",
+    quoteId:"q_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+    createdAt:Date.now(),
+    client:{name:"",phone:"",address:"",notes:"",lang:"ca"},
+    lines:[],
+    ivaPct:21,
+    draft:freshDraft(),
+  };
+}
+let state = freshState();
+let historyCache = [];
+
+/* ---------- Supabase: autenticació i dades compartides ---------- */
+const SUPABASE_URL = "https://fhgcnbasbqzeidefdsmq.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZoZ2NuYmFzYnF6ZWlkZWZkc21xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMjI0MjcsImV4cCI6MjExMzc5ODQyN30.GdQ8eldQfgV3vb6C1d5iLu2DHXGzVFAGl4Xt0AxvJjs";
+const AUTH_EMAIL = "equip@laprosperitat.net";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let sbReady = false;
+
+async function quoteRowToObj(row){
+  const lines = row.lines||[];
+  const subtotal = lines.reduce((s,l)=>s+(l.lineTotal||0),0);
+  const ivaPct = row.iva_pct||0;
+  return {
+    quoteId: row.quote_id,
+    createdAt: +new Date(row.created_at),
+    updatedAt: +new Date(row.updated_at),
+    client: row.client||{},
+    lines,
+    ivaPct,
+    total: subtotal + subtotal*ivaPct/100,
+  };
+}
+
+let catalogSuggestion=null;
+async function suggestFromCatalog(){
+  catalogSuggestion=null;
+  if(!sbReady || !state.draft.catKey || !state.draft.subKey) return;
+  try{
+    const itemKey = state.draft.catKey+"-"+state.draft.subKey;
+    const {data} = await sb.from("catalog").select("last_price").eq("item_key", itemKey).maybeSingle();
+    if(data && data.last_price!=null){ catalogSuggestion = {lastPrice:data.last_price}; showCatalogHintIfAny(); }
+  }catch(e){}
+}
+function showCatalogHintIfAny(){
+  const hint=document.getElementById("price-hint");
+  if(!hint) return;
+  if(catalogSuggestion && catalogSuggestion.lastPrice!=null){
+    hint.style.display="flex";
+    hint.innerHTML = '<span>Últim preu usat: <b>'+money(catalogSuggestion.lastPrice)+' /unitat</b></span>';
+    const b=document.createElement("button"); b.textContent="Usar-lo"; b.type="button";
+    b.addEventListener("click", ()=>{ document.getElementById("dim-price").value=catalogSuggestion.lastPrice; state.draft.price=catalogSuggestion.lastPrice; });
+    hint.appendChild(b);
+  } else {
+    hint.style.display="none";
+  }
+}
+async function updateCatalog(catKey, subKey, unit, price){
+  if(!sbReady) return;
+  try{
+    const itemKey = catKey+"-"+subKey;
+    const {data} = await sb.from("catalog").select("times_used").eq("item_key", itemKey).maybeSingle();
+    const timesUsed = (data && data.times_used) || 0;
+    await sb.from("catalog").upsert({item_key:itemKey, last_price:Number(price), times_used:timesUsed+1, updated_at:new Date().toISOString()});
+  }catch(e){}
+}
+
+function computeMeasure(sub, d){
+  // Les mides només queden com a referència/descripció a la línia: el preu sempre és per unitat (qty), mai per m² ni per ml.
+  const qty=parseInt(d.qty)||1;
+  if(sub.unit==="m2"){
+    const w=parseFloat(d.w)||0, h=parseFloat(d.h)||0;
+    return {qty:qty, dimsText:qty+" × "+w.toLocaleString("ca-ES")+"×"+h.toLocaleString("ca-ES")+" cm"};
+  }
+  if(sub.unit==="ml"){
+    const len=parseFloat(d.length)||0;
+    return {qty:qty, dimsText:qty+" × "+len.toLocaleString("ca-ES")+" m"};
+  }
+  return {qty:qty, dimsText:qty+" unitat(s)"+(d.length?" · "+d.length:"")};
+}
+
+/* ---------- Toast ---------- */
+let toastTimer=null;
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove("show"), 2600);
+}
+
+/* ---------- Dictat de veu (API del navegador; no funciona a Safari/iOS) ---------- */
+function makeDictationShim(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR) return null;
+  const rec = new SR();
+  rec.lang = "ca-ES";
+  rec.continuous = true;
+  rec.interimResults = true;
+  let stateCb=null, partialCb=null, finalCb=null;
+  rec.onstart = ()=>{ stateCb && stateCb({state:"listening"}); };
+  rec.onend = ()=>{ stateCb && stateCb({state:"idle"}); };
+  rec.onerror = ()=>{ stateCb && stateCb({state:"idle"}); };
+  rec.onresult = (e)=>{
+    let finalText="", partial="";
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const r=e.results[i];
+      if(r.isFinal) finalText += r[0].transcript;
+      else partial += r[0].transcript;
+    }
+    if(partial) partialCb && partialCb({text:partial});
+    if(finalText) finalCb && finalCb({text:finalText.trim()});
+  };
+  return {
+    start: ()=>{ try{ rec.start(); }catch(e){} return Promise.resolve(); },
+    stop: ()=>{ try{ rec.stop(); }catch(e){} return Promise.resolve(); },
+    onState: (cb)=>{ stateCb=cb; },
+    onPartial: (cb)=>{ partialCb=cb; },
+    onFinal: (cb)=>{ finalCb=cb; },
+  };
+}
+let dictation=null, dictTargetEl=null, dictListening=false;
+function setupDictation(){
+  dictation = makeDictationShim();
+  if(dictation){
+    document.querySelectorAll(".dict-btn").forEach(b=>b.style.display="flex");
+    dictation.onState(({state:s})=>{
+      dictListening = s==="listening";
+      document.querySelectorAll(".dict-btn").forEach(b=>{
+        b.classList.toggle("listening", dictListening && dictTargetEl && b.dataset.dictTarget===dictTargetEl.id);
+      });
+    });
+    dictation.onPartial(({text})=>{ if(dictTargetEl){ dictTargetEl.dataset.partial=text; renderWithPartial(dictTargetEl); } });
+    dictation.onFinal(({text})=>{
+      if(!dictTargetEl) return;
+      delete dictTargetEl.dataset.partial;
+      dictTargetEl.value = (dictTargetEl.value ? dictTargetEl.value.replace(/\s+$/,"") + " " : "") + text;
+      dictTargetEl.dispatchEvent(new Event("input", {bubbles:true}));
+    });
+    wireDictation(document.getElementById("c-name"));
+    wireDictation(document.getElementById("c-address"));
+    wireDictation(document.getElementById("c-notes"));
+  }
+  renderWizard(); // pot afegir botó de dictat dins el pas 3
+}
+function wireDictation(targetEl){
+  if(!dictation || !targetEl) return;
+  const btn = document.querySelector('.dict-btn[data-dict-target="'+targetEl.id+'"]');
+  if(!btn || btn._dictWired) return;
+  btn._dictWired = true;
+  btn.addEventListener("click", async ()=>{
+    if(dictListening && dictTargetEl===targetEl){ await dictation.stop(); return; }
+    dictTargetEl = targetEl;
+    try{ await dictation.start(); }
+    catch(e){ toast("No s'ha pogut activar el dictat."); }
+  });
+}
+function renderWithPartial(el){
+  const base = el.value;
+  const partial = el.dataset.partial || "";
+  el.value = base + (partial ? (base?" ":"") + partial : "");
+}
+
+/* ---------- Wizard: afegir partida ---------- */
+function setStepperUI(step){
+  for(let i=1;i<=3;i++){
+    const d=document.getElementById("st"+i);
+    d.className = i<step ? "done" : (i===step?"now":"");
+  }
+  document.getElementById("wizard-tag").textContent = "pas "+step+" de 3";
+}
+
+function renderWizard(){
+  const d = state.draft;
+  setStepperUI(d.step);
+  const body = document.getElementById("wizard-body");
+  body.innerHTML = "";
+
+  if(d.step===1){
+    const grid=document.createElement("div"); grid.className="opt-grid";
+    CATS.forEach(c=>{
+      const card=document.createElement("button"); card.type="button"; card.className="opt-card"+(d.catKey===c.key?" selected":"");
+      const sw=document.createElement("span"); sw.className="swatch"; sw.style.background=c.color; card.appendChild(sw);
+      const b=document.createElement("b"); b.textContent=c.label; card.appendChild(b);
+      card.addEventListener("click", ()=>{ d.catKey=c.key; d.subKey=null; d.attrs={}; goStep(2); });
+      grid.appendChild(card);
+    });
+    body.appendChild(grid);
+  }
+
+  if(d.step===2){
+    const cat = catOf(d.catKey);
+    const grid=document.createElement("div"); grid.className="opt-grid";
+    (cat?cat.subtypes:[]).forEach(s=>{
+      const card=document.createElement("button"); card.type="button"; card.className="opt-card"+(d.subKey===s.key?" selected":"");
+      const sw=document.createElement("span"); sw.className="swatch"; sw.style.background=cat?cat.color:"var(--accent)"; card.appendChild(sw);
+      const b=document.createElement("b"); b.textContent=s.label; card.appendChild(b);
+      card.addEventListener("click", ()=>{ d.subKey=s.key; d.attrs={}; goStep(3); suggestFromCatalog(); });
+      grid.appendChild(card);
+    });
+    body.appendChild(grid);
+  }
+
+  if(d.step===3){
+    const sub = subOf(d.catKey, d.subKey);
+    if(!sub){ body.innerHTML='<p class="empty-note">Torna enrere i tria un producte.</p>'; }
+    else{
+      (sub.attrs||[]).forEach(attrKey=>{
+        const meta = ATTR_META[attrKey];
+        const field=document.createElement("div"); field.className="field";
+        if(meta.dict) field.classList.add("dict-wrap");
+        const label=document.createElement("label"); label.textContent=meta.label;
+        field.appendChild(label);
+        let input;
+        if(meta.type==="select"){
+          input = buildChipGroup(meta.options, d.attrs[attrKey], (val)=>{
+            d.attrs[attrKey]=val;
+            if(attrKey==="acabat") updateColorOptions();
+          });
+        } else {
+          input=document.createElement("input"); input.type="text"; input.id="attr-"+attrKey;
+          label.setAttribute("for","attr-"+attrKey);
+          input.value=d.attrs[attrKey]||"";
+          input.addEventListener("input", ()=>{ d.attrs[attrKey]=input.value; });
+        }
+        field.appendChild(input);
+        if(meta.dict && dictation){
+          const btn=document.createElement("button"); btn.type="button"; btn.className="dict-btn"; btn.title="Dictar"; btn.textContent="\u{1F3A4}";
+          btn.dataset.dictTarget="attr-"+attrKey;
+          field.appendChild(btn);
+        }
+        body.appendChild(field);
+
+        if(attrKey==="acabat"){
+          const colorField=document.createElement("div"); colorField.className="field"; colorField.id="color-field-wrap";
+          const colorLabel=document.createElement("label"); colorLabel.textContent="Color";
+          const colorGrid=document.createElement("div"); colorGrid.className="chip-grid"; colorGrid.id="attr-color";
+          colorField.appendChild(colorLabel); colorField.appendChild(colorGrid);
+          body.appendChild(colorField);
+          fillColorOptions(colorGrid, d.attrs.acabat, d.attrs.color);
+        }
+      });
+
+      const measWrap=document.createElement("div");
+      if(sub.unit==="m2"){
+        measWrap.className="row2";
+        measWrap.innerHTML =
+          '<div class="field"><label for="dim-w">Amplada (cm)</label><input type="number" id="dim-w" min="0" step="0.5"></div>'+
+          '<div class="field"><label for="dim-h">Alçada (cm)</label><input type="number" id="dim-h" min="0" step="0.5"></div>';
+      } else if(sub.unit==="ml"){
+        measWrap.innerHTML = '<div class="field"><label for="dim-len">Longitud (m)</label><input type="number" id="dim-len" min="0" step="0.1"></div>';
+      } else {
+        measWrap.innerHTML = '<div class="field dict-wrap"><label for="dim-note">Mides / detall (opcional)</label><input type="text" id="dim-note">'+
+          '<button type="button" class="dict-btn" data-dict-target="dim-note" title="Dictar" style="display:none">&#127908;</button></div>';
+      }
+      body.appendChild(measWrap);
+
+      const qtyPrice=document.createElement("div"); qtyPrice.className="row2";
+      qtyPrice.innerHTML =
+        '<div class="field"><label for="dim-qty">Unitats</label><input type="number" id="dim-qty" min="1" step="1" value="'+(d.qty||1)+'"></div>'+
+        '<div class="field"><label for="dim-price">Preu per unitat (€)</label><input type="number" id="dim-price" min="0" step="0.01" value="'+(d.price||"")+'"></div>';
+      body.appendChild(qtyPrice);
+
+      const notesField=document.createElement("div"); notesField.className="field dict-wrap";
+      const notesLabel=document.createElement("label"); notesLabel.textContent="Observacions d'aquesta partida (opcional)"; notesLabel.setAttribute("for","dim-notes");
+      const notesInput=document.createElement("textarea"); notesInput.id="dim-notes"; notesInput.value=d.notes||"";
+      notesInput.addEventListener("input", ()=>d.notes=notesInput.value);
+      notesField.appendChild(notesLabel); notesField.appendChild(notesInput);
+      const notesDictBtn=document.createElement("button"); notesDictBtn.type="button"; notesDictBtn.className="dict-btn"; notesDictBtn.title="Dictar"; notesDictBtn.textContent="\u{1F3A4}"; notesDictBtn.style.display="none";
+      notesDictBtn.dataset.dictTarget="dim-notes";
+      notesField.appendChild(notesDictBtn);
+      body.appendChild(notesField);
+
+      const hint=document.createElement("div"); hint.id="price-hint"; hint.className="price-hint"; hint.style.display="none";
+      body.appendChild(hint);
+
+      // reomple valors existents
+      if(sub.unit==="m2"){ document.getElementById("dim-w").value=d.w||""; document.getElementById("dim-h").value=d.h||""; }
+      else if(sub.unit==="ml"){ document.getElementById("dim-len").value=d.length||""; }
+      else { document.getElementById("dim-note").value=d.length||""; }
+
+      body.querySelectorAll("input[type=number], input[type=text]").forEach(inp=>{
+        if(inp.id==="dim-w") inp.addEventListener("input",()=>d.w=inp.value);
+        if(inp.id==="dim-h") inp.addEventListener("input",()=>d.h=inp.value);
+        if(inp.id==="dim-len") inp.addEventListener("input",()=>d.length=inp.value);
+        if(inp.id==="dim-note") inp.addEventListener("input",()=>d.length=inp.value);
+        if(inp.id==="dim-qty") inp.addEventListener("input",()=>d.qty=inp.value);
+        if(inp.id==="dim-price") inp.addEventListener("input",()=>d.price=inp.value);
+      });
+
+      if(dictation){
+        body.querySelectorAll(".dict-btn").forEach(b=>{ b.style.display="flex"; const tgt=document.getElementById(b.dataset.dictTarget); if(tgt) wireDictation(tgt); });
+      }
+      showCatalogHintIfAny();
+    }
+  }
+
+  document.getElementById("wz-back").disabled = d.step===1 && !d.editingLineId;
+  document.getElementById("wz-back").textContent = d.step===1 ? "Cancel·la" : "Enrere";
+  document.getElementById("wz-next").textContent = d.step===3 ? (d.editingLineId?"Desa els canvis":"Afegeix al pressupost") : "Següent";
+  document.getElementById("wz-next").disabled = (d.step===1 && !d.catKey) || (d.step===2 && !d.subKey);
+}
+
+function goStep(n){ state.draft.step=n; renderWizard(); }
+
+document.getElementById("wz-back").addEventListener("click", ()=>{
+  const d=state.draft;
+  if(d.step>1){ d.step -= 1; renderWizard(); }
+  else { state.draft=freshDraft(); renderWizard(); }
+});
+
+document.getElementById("wz-next").addEventListener("click", async ()=>{
+  const d=state.draft;
+  if(d.step<3){ d.step+=1; renderWizard(); return; }
+
+  const sub = subOf(d.catKey, d.subKey);
+  if(!sub) return;
+  const price = parseFloat(d.price);
+  if(!price || price<=0){ toast("Posa un preu més gran que 0."); return; }
+  const {qty, dimsText} = computeMeasure(sub, d);
+  const lineTotal = Math.round(price*qty*100)/100;
+  const cat = catOf(d.catKey);
+  const attrsText = (sub.attrs||[]).map(k=> k==="acabat" ? (d.attrs.color || d.attrs.acabat) : d.attrs[k]).filter(Boolean).join(" · ");
+
+  const line = {
+    id: d.editingLineId || uid(),
+    catKey:d.catKey, subKey:d.subKey,
+    title: cat.label+" — "+sub.label,
+    attrsText, attrsObj: Object.assign({}, d.attrs),
+    dimsText, dimsRaw: {w:d.w, h:d.h, length:d.length},
+    unit:sub.unit, notes:d.notes||"",
+    qty, price:Number(price), lineTotal,
+  };
+
+  if(d.editingLineId){
+    const idx = state.lines.findIndex(l=>l.id===d.editingLineId);
+    if(idx>-1) state.lines[idx]=line;
+    toast("Partida actualitzada.");
+  } else {
+    state.lines.push(line);
+    toast("Partida afegida.");
+  }
+  updateCatalog(d.catKey, d.subKey, sub.unit, price);
+  state.draft = freshDraft();
+  renderLines();
+  renderWizard();
+});
+
+/* ---------- Línies del pressupost ---------- */
+function renderLines(){
+  const wrap=document.getElementById("lines-list");
+  wrap.innerHTML="";
+  document.getElementById("lines-count").textContent = state.lines.length+" partida"+(state.lines.length===1?"":"s");
+  if(state.lines.length===0){
+    wrap.innerHTML='<p class="empty-note">Encara no hi ha cap partida. Afegeix-ne una a dalt.</p>';
+  } else {
+    state.lines.forEach(line=>{
+      const row=document.createElement("div"); row.className="line-item";
+      const lineCat=catOf(line.catKey);
+      if(lineCat) row.style.setProperty("--cat-color", lineCat.color);
+      const info=document.createElement("div"); info.className="info";
+      const b=document.createElement("b"); b.textContent=line.title; info.appendChild(b);
+      if(line.attrsText){ const a=document.createElement("div"); a.className="attrs"; a.textContent=line.attrsText; info.appendChild(a); }
+      const m=document.createElement("div"); m.className="meas"; m.textContent=line.dimsText+"  ·  "+money(line.price)+" /unitat"; info.appendChild(m);
+      if(line.notes){ const n=document.createElement("div"); n.className="attrs"; n.style.fontStyle="italic"; n.textContent="\u{1F3A4} "+line.notes; info.appendChild(n); }
+      row.appendChild(info);
+
+      const right=document.createElement("div"); right.className="right";
+      const tot=document.createElement("b"); tot.textContent=money(line.lineTotal); right.appendChild(tot);
+      const icons=document.createElement("div"); icons.className="icons";
+      const editB=document.createElement("button"); editB.className="icon-btn"; editB.title="Edita"; editB.textContent="\u270E";
+      editB.addEventListener("click", ()=>editLine(line.id));
+      const delB=document.createElement("button"); delB.className="icon-btn"; delB.title="Elimina"; delB.textContent="\u2715";
+      delB.addEventListener("click", ()=>deleteLine(line.id));
+      icons.appendChild(editB); icons.appendChild(delB);
+      right.appendChild(icons);
+      row.appendChild(right);
+      wrap.appendChild(row);
+    });
+  }
+  renderTotals();
+  updateWaLink();
+}
+
+function editLine(id){
+  const line = state.lines.find(l=>l.id===id);
+  if(!line) return;
+  const sub = subOf(line.catKey, line.subKey);
+  const d = freshDraft();
+  d.catKey=line.catKey; d.subKey=line.subKey; d.step=3; d.editingLineId=id; d.qty=line.qty; d.price=line.price; d.notes=line.notes||"";
+  if(line.attrsObj) d.attrs = Object.assign({}, line.attrsObj);
+  if(line.dimsRaw){
+    if(sub.unit==="m2"){ d.w=line.dimsRaw.w; d.h=line.dimsRaw.h; }
+    else { d.length=line.dimsRaw.length; }
+  }
+  state.draft = d;
+  renderWizard();
+  document.getElementById("wizard-body").scrollIntoView({behavior:"smooth", block:"start"});
+}
+function deleteLine(id){
+  state.lines = state.lines.filter(l=>l.id!==id);
+  renderLines();
+  toast("Partida eliminada.");
+}
+
+function computeTotals(){
+  const subtotal = state.lines.reduce((s,l)=>s+l.lineTotal,0);
+  const ivaPct = parseFloat(document.getElementById("t-iva").value)||0;
+  state.ivaPct = ivaPct;
+  const ivaAmount = subtotal*ivaPct/100;
+  const total = subtotal+ivaAmount;
+  return {subtotal, ivaPct, ivaAmount, total};
+}
+function renderTotals(){
+  const {subtotal, ivaAmount, total} = computeTotals();
+  document.getElementById("t-subtotal").textContent = money(subtotal);
+  document.getElementById("t-ivaamount").textContent = money(ivaAmount);
+  document.getElementById("t-total").textContent = money(total);
+}
+document.getElementById("t-iva").addEventListener("input", renderTotals);
+
+/* ---------- Client fields binding ---------- */
+["c-name","c-phone","c-address","c-notes"].forEach(id=>{
+  const el=document.getElementById(id);
+  el.addEventListener("input", ()=>syncClientField(el));
+});
+function syncClientField(el){
+  const map={"c-name":"name","c-phone":"phone","c-address":"address","c-notes":"notes"};
+  const key=map[el.id];
+  if(key) state.client[key]=el.value;
+}
+function renderClient(){
+  document.getElementById("c-name").value = state.client.name||"";
+  document.getElementById("c-phone").value = state.client.phone||"";
+  document.getElementById("c-address").value = state.client.address||"";
+  document.getElementById("c-notes").value = state.client.notes||"";
+  document.getElementById("c-date").value = todayStr();
+  document.querySelectorAll(".lang-btn").forEach(b=>b.classList.toggle("active", b.dataset.lang===(state.client.lang||"ca")));
+}
+document.querySelectorAll(".lang-btn").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    state.client.lang = btn.dataset.lang;
+    document.querySelectorAll(".lang-btn").forEach(b=>b.classList.toggle("active", b===btn));
+    updateWaLink();
+  });
+});
+
+/* ---------- Desa / historial ---------- */
+document.getElementById("btn-save").addEventListener("click", async ()=>{
+  if(!sbReady){ toast("No es pot desar: inicia sessió primer."); return; }
+  if(state.lines.length===0){ toast("Afegeix almenys una partida abans de desar."); return; }
+  const {ivaPct} = computeTotals();
+  try{
+    const {error} = await sb.from("quotes").upsert({
+      quote_id: state.quoteId,
+      created_at: new Date(state.createdAt).toISOString(),
+      updated_at: new Date().toISOString(),
+      client: state.client,
+      lines: state.lines,
+      iva_pct: ivaPct,
+    });
+    if(error) throw error;
+    toast("Pressupost desat.");
+  }catch(e){
+    toast("No s'ha pogut desar.");
+  }
+});
+
+async function loadHistory(){
+  if(!sbReady){ renderHistory(); return; }
+  try{
+    const {data, error} = await sb.from("quotes").select("*").order("updated_at",{ascending:false}).limit(50);
+    if(error) throw error;
+    historyCache = await Promise.all((data||[]).map(quoteRowToObj));
+  }catch(e){ historyCache = []; }
+  renderHistory();
+}
+function renderHistory(){
+  const wrap=document.getElementById("hist-list");
+  wrap.innerHTML="";
+  if(!sbReady){ wrap.innerHTML='<p class="empty-note">Inicia sessió per veure l\'historial compartit.</p>'; return; }
+  if(historyCache.length===0){ wrap.innerHTML='<p class="empty-note">Encara no hi ha cap pressupost desat.</p>'; return; }
+  historyCache.forEach(q=>{
+    const row=document.createElement("div"); row.className="hist-row";
+    const info=document.createElement("div"); info.className="info";
+    const b=document.createElement("b"); b.textContent=(q.client&&q.client.name)?q.client.name:"(sense nom)"; info.appendChild(b);
+    const sp=document.createElement("span"); sp.textContent=new Date(q.updatedAt||q.createdAt||Date.now()).toLocaleDateString("ca-ES")+" · "+(q.lines?q.lines.length:0)+" partides"; info.appendChild(sp);
+    row.appendChild(info);
+    const amt=document.createElement("div"); amt.className="amount"; amt.textContent=money(q.total||0);
+    row.appendChild(amt);
+    row.addEventListener("click", ()=>loadQuote(q));
+    wrap.appendChild(row);
+  });
+}
+function loadQuote(q){
+  state = Object.assign(freshState(), {
+    quoteId:q.quoteId, createdAt:q.createdAt, client:Object.assign({lang:"ca"}, q.client||{}), lines:q.lines||[], ivaPct:q.ivaPct||21,
+  });
+  document.getElementById("t-iva").value = state.ivaPct;
+  setTab("new");
+  renderAll();
+  toast("Pressupost carregat per editar.");
+}
+
+/* ---------- Logo per al PDF (es carrega una vegada com a data URL) ---------- */
+let logoDataUrl=null, logoLoadTried=false;
+async function ensureLogoDataUrl(){
+  if(logoDataUrl || logoLoadTried) return logoDataUrl;
+  logoLoadTried=true;
+  try{
+    const res = await fetch("logo.png");
+    const blob = await res.blob();
+    logoDataUrl = await new Promise((resolve,reject)=>{
+      const r=new FileReader();
+      r.onload=()=>resolve(r.result);
+      r.onerror=reject;
+      r.readAsDataURL(blob);
+    });
+  }catch(e){ logoDataUrl=null; }
+  return logoDataUrl;
+}
+
+/* ---------- Exportació: PDF, Factusol, WhatsApp ---------- */
+document.getElementById("btn-pdf").addEventListener("click", async ()=>{
+  if(state.lines.length===0){ toast("Afegeix partides abans de generar el PDF."); return; }
+  try{
+    const {jsPDF} = window.jspdf;
+    const doc = new jsPDF({unit:"mm", format:"a4"});
+    const {subtotal, ivaPct, ivaAmount, total} = computeTotals();
+    const lang = state.client.lang==="es" ? "es" : "ca";
+    const T = OUT_I18N[lang];
+    const logo = await ensureLogoDataUrl();
+    const textX = logo ? 32 : 14;
+    if(logo){ try{ doc.addImage(logo, "PNG", 14, 10, 15, 15); }catch(e){} }
+    let y=15;
+    doc.setTextColor(11,125,160); doc.setFont("helvetica","bold"); doc.setFontSize(16); doc.text("LA PROSPERITAT", textX, y);
+    doc.setTextColor(30,30,30); doc.setFontSize(10); doc.setFont("helvetica","normal");
+    y+=6; doc.text(T.subtitol, textX, y);
+    y+=5; doc.text("Carrer del Poeta Masifern, 5 · 08016 Barcelona", textX, y);
+    y+=5; doc.text("Tel. 93 354 34 29 · info@laprosperitat.net", textX, y);
+
+    doc.setFont("helvetica","bold"); doc.setFontSize(12);
+    doc.text(T.presupuesto, 150, 18);
+    doc.setFont("helvetica","normal"); doc.setFontSize(9);
+    doc.text(T.num+": "+state.quoteId.slice(-8).toUpperCase(), 150, 24);
+    doc.text(T.data+": "+todayStr(), 150, 29);
+
+    y+=10; doc.setDrawColor(11,125,160); doc.setLineWidth(0.6); doc.line(14,y,196,y);
+    y+=7; doc.setFont("helvetica","bold"); doc.setFontSize(10.5); doc.text(T.client, 14, y);
+    doc.setFont("helvetica","normal"); doc.setFontSize(10);
+    y+=6; doc.text(T.nom+": "+(state.client.name||"-"), 14, y);
+    y+=5; doc.text(T.telefon+": "+(state.client.phone||"-"), 14, y);
+    y+=5; doc.text(T.adreca+": "+(state.client.address||"-"), 14, y);
+
+    y+=9;
+    const colX=[14, 110, 145, 170];
+    doc.setFont("helvetica","bold"); doc.setFontSize(9.5);
+    doc.text(T.descripcio, colX[0], y); doc.text(T.mides, colX[1], y); doc.text(T.preu, colX[2], y); doc.text(T.import, colX[3], y);
+    y+=2; doc.setLineWidth(0.3); doc.line(14,y,196,y); y+=5;
+    doc.setFont("helvetica","normal"); doc.setFontSize(9);
+    state.lines.forEach(line=>{
+      if(y>265){ doc.addPage(); y=20; }
+      const out = lineOut(line, lang);
+      const titleTxt = out.title + (out.attrsText? " — "+out.attrsText : "") + (line.notes? " ("+line.notes+")" : "");
+      const titleLines = doc.splitTextToSize(titleTxt, 92);
+      doc.text(titleLines, colX[0], y);
+      doc.text(doc.splitTextToSize(out.dimsText, 32), colX[1], y);
+      doc.text(money(line.price), colX[2], y);
+      doc.text(money(line.lineTotal), colX[3], y);
+      y += Math.max(titleLines.length, 1)*4.6 + 3;
+    });
+
+    y+=2; doc.line(130,y,196,y); y+=6;
+    doc.text(T.subtotal, 145, y); doc.text(money(subtotal), 178, y);
+    y+=6; doc.text(T.iva+" ("+ivaPct+"%)", 145, y); doc.text(money(ivaAmount), 178, y);
+    y+=7; doc.setFont("helvetica","bold"); doc.setFontSize(11);
+    doc.text(T.total, 145, y); doc.text(money(total), 178, y);
+
+    if(state.client.notes){
+      y+=12; doc.setFont("helvetica","bold"); doc.setFontSize(9.5); doc.text(T.notes, 14, y);
+      doc.setFont("helvetica","normal"); doc.setFontSize(9);
+      y+=5; doc.text(doc.splitTextToSize(state.client.notes, 180), 14, y);
+    }
+
+    y = 280;
+    doc.setFontSize(7.5); doc.setTextColor(120);
+    doc.text(T.disclaimer, 14, y);
+
+    const blob = doc.output("blob");
+    const filename = "pressupost-"+(state.client.name?state.client.name.replace(/[^a-z0-9]+/gi,"-"):state.quoteId)+".pdf";
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href=url; a.download=filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+    toast("PDF generat.");
+  }catch(e){
+    toast("No s'ha pogut generar el PDF.");
+  }
+});
+
+document.getElementById("btn-copy").addEventListener("click", async ()=>{
+  if(state.lines.length===0){ toast("Afegeix partides abans de copiar."); return; }
+  const {subtotal, ivaPct, ivaAmount, total} = computeTotals();
+  const rows = ["Descripció\tMides/Uds.\tPreu\tImport"];
+  state.lines.forEach(line=>{
+    const title = line.title + (line.attrsText? " - "+line.attrsText : "") + (line.notes? " ("+line.notes+")" : "");
+    rows.push([title, line.dimsText, line.price.toFixed(2), line.lineTotal.toFixed(2)].join("\t"));
+  });
+  rows.push("");
+  rows.push("Subtotal\t\t\t"+subtotal.toFixed(2));
+  rows.push("IVA "+ivaPct+"%\t\t\t"+ivaAmount.toFixed(2));
+  rows.push("TOTAL\t\t\t"+total.toFixed(2));
+  const text = rows.join("\n");
+  try{
+    await navigator.clipboard.writeText(text);
+    toast("Copiat. Ja ho pots enganxar a Factusol.");
+  }catch(e){
+    toast("No s'ha pogut copiar automàticament.");
+  }
+});
+
+function updateWaLink(){
+  const {total} = computeTotals();
+  const lang = state.client.lang==="es" ? "es" : "ca";
+  const T = OUT_I18N[lang];
+  const lines = state.lines.map(l=>{
+    const out = lineOut(l, lang);
+    return "• "+out.title+(out.attrsText?" ("+out.attrsText+")":"")+(l.notes?" — "+l.notes:"")+": "+money(l.lineTotal);
+  }).join("\n");
+  const text = T.waTitle+(state.client.name?" — "+state.client.name:"")+"\n\n"+lines+"\n\n"+T.total+": "+money(total)+
+    "\n\n"+T.waFooter;
+  document.getElementById("btn-wa").href = "https://wa.me/?text="+encodeURIComponent(text);
+}
+
+/* ---------- Tabs ---------- */
+function setTab(tab){
+  state.tab = tab;
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("active", b.dataset.tab===tab));
+  document.getElementById("view-new").style.display = tab==="new" ? "" : "none";
+  document.getElementById("view-history").style.display = tab==="history" ? "" : "none";
+  if(tab==="history") loadHistory();
+}
+document.querySelectorAll("nav.tabs button").forEach(b=> b.addEventListener("click", ()=>setTab(b.dataset.tab)));
+
+/* ---------- Render global ---------- */
+function renderAll(){
+  renderClient();
+  renderWizard();
+  renderLines();
+  document.getElementById("t-iva").value = state.ivaPct;
+  setTab(state.tab||"new");
+  updateWaLink();
+}
+
+/* ---------- Entrada: pantalla de contrasenya compartida ---------- */
+document.getElementById("auth-submit").addEventListener("click", doLogin);
+document.getElementById("auth-password").addEventListener("keydown", (e)=>{ if(e.key==="Enter") doLogin(); });
+async function doLogin(){
+  const pwEl = document.getElementById("auth-password");
+  const errEl = document.getElementById("auth-error");
+  const pw = pwEl.value;
+  errEl.style.display="none";
+  if(!pw) return;
+  try{
+    const {error} = await sb.auth.signInWithPassword({email:AUTH_EMAIL, password:pw});
+    if(error) throw error;
+    sbReady = true;
+    document.getElementById("auth-gate").style.display="none";
+    pwEl.value="";
+    renderAll();
+  }catch(e){
+    errEl.style.display="block";
+  }
+}
+document.getElementById("btn-logout").addEventListener("click", async ()=>{
+  try{ await sb.auth.signOut(); }catch(e){}
+  location.reload();
+});
+
+async function boot(){
+  try{
+    const {data} = await sb.auth.getSession();
+    sbReady = !!(data && data.session);
+  }catch(e){ sbReady = false; }
+  document.getElementById("auth-gate").style.display = sbReady ? "none" : "flex";
+  setupDictation();
+  renderAll();
+}
+boot();
+
+})();
+</script>
+</body>
+</html>
