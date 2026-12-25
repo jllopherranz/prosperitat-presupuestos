@@ -205,7 +205,6 @@
     border:1.5px solid var(--border); border-radius:11px; padding:12px; margin-bottom:9px;
     display:flex; justify-content:space-between; gap:10px; align-items:center;
   }
-  .hist-row:hover{border-color:var(--accent);}
   .hist-row .info b{display:block; font-size:14px;}
   .hist-row .info span{font-size:12.5px; color:var(--muted);}
   .hist-row .right{display:flex; flex-direction:row; align-items:center; gap:10px; white-space:nowrap;}
@@ -543,7 +542,11 @@ function updateColorOptions(){
 }
 function money(n){ return (Math.round((n||0)*100)/100).toLocaleString("ca-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" €"; }
 function esc(s){ return String(s==null?"":s); }
-function uid(){ return "l"+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function uid(prefix){ return (prefix||"l")+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function computeQuoteTotal(lines, ivaPct){
+  const subtotal = (lines||[]).reduce((s,l)=>s+(l.lineTotal||0),0);
+  return subtotal + subtotal*(ivaPct||0)/100;
+}
 function todayStr(){
   const d=new Date();
   return d.toLocaleDateString("ca-ES",{day:"2-digit",month:"2-digit",year:"numeric"});
@@ -554,7 +557,7 @@ function freshDraft(){ return {step:1, catKey:null, subKey:null, attrs:{}, w:"",
 function freshState(){
   return {
     tab:"new",
-    quoteId:"q_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+    quoteId: uid("q_"),
     createdAt:Date.now(),
     client:{name:"",phone:"",address:"",notes:"",lang:"ca"},
     lines:[],
@@ -574,7 +577,6 @@ let sbReady = false;
 
 async function quoteRowToObj(row){
   const lines = row.lines||[];
-  const subtotal = lines.reduce((s,l)=>s+(l.lineTotal||0),0);
   const ivaPct = row.iva_pct||0;
   return {
     quoteId: row.quote_id,
@@ -583,8 +585,27 @@ async function quoteRowToObj(row){
     client: row.client||{},
     lines,
     ivaPct,
-    total: subtotal + subtotal*ivaPct/100,
+    total: computeQuoteTotal(lines, ivaPct),
   };
+}
+
+/* ---------- Desat compartit d'un pressupost (usat pel boto Desar i per Duplicar) ---------- */
+async function saveQuoteToSupabase(q){
+  if(!sbReady) return false;
+  try{
+    const {error} = await sb.from("quotes").upsert({
+      quote_id: q.quoteId,
+      created_at: new Date(q.createdAt).toISOString(),
+      updated_at: new Date().toISOString(),
+      client: q.client,
+      lines: q.lines,
+      iva_pct: q.ivaPct,
+    });
+    if(error) throw error;
+    return true;
+  }catch(e){
+    return false;
+  }
 }
 
 let catalogSuggestion=null;
@@ -901,6 +922,13 @@ document.getElementById("wz-next").addEventListener("click", async ()=>{
   renderWizard();
 });
 
+/* ---------- Botons d'icona (edita/duplica/elimina) compartits entre partides i historial ---------- */
+function iconButton(symbol, title, onClick){
+  const btn=document.createElement("button"); btn.type="button"; btn.className="icon-btn"; btn.title=title; btn.textContent=symbol;
+  btn.addEventListener("click", onClick);
+  return btn;
+}
+
 /* ---------- Línies del pressupost ---------- */
 function renderLines(){
   const wrap=document.getElementById("lines-list");
@@ -923,11 +951,8 @@ function renderLines(){
       const right=document.createElement("div"); right.className="right";
       const tot=document.createElement("b"); tot.textContent=money(line.lineTotal); right.appendChild(tot);
       const icons=document.createElement("div"); icons.className="icons";
-      const editB=document.createElement("button"); editB.className="icon-btn"; editB.title="Edita"; editB.textContent="\u270E";
-      editB.addEventListener("click", ()=>editLine(line.id));
-      const delB=document.createElement("button"); delB.className="icon-btn"; delB.title="Elimina"; delB.textContent="\u2715";
-      delB.addEventListener("click", ()=>deleteLine(line.id));
-      icons.appendChild(editB); icons.appendChild(delB);
+      icons.appendChild(iconButton("\u270E", "Edita", ()=>editLine(line.id)));
+      icons.appendChild(iconButton("\u2715", "Elimina", ()=>deleteLine(line.id)));
       right.appendChild(icons);
       row.appendChild(right);
       wrap.appendChild(row);
@@ -1005,20 +1030,8 @@ document.getElementById("btn-save").addEventListener("click", async ()=>{
   if(!sbReady){ toast("No es pot desar: inicia sessió primer."); return; }
   if(state.lines.length===0){ toast("Afegeix almenys una partida abans de desar."); return; }
   const {ivaPct} = computeTotals();
-  try{
-    const {error} = await sb.from("quotes").upsert({
-      quote_id: state.quoteId,
-      created_at: new Date(state.createdAt).toISOString(),
-      updated_at: new Date().toISOString(),
-      client: state.client,
-      lines: state.lines,
-      iva_pct: ivaPct,
-    });
-    if(error) throw error;
-    toast("Pressupost desat.");
-  }catch(e){
-    toast("No s'ha pogut desar.");
-  }
+  const ok = await saveQuoteToSupabase({quoteId:state.quoteId, createdAt:state.createdAt, client:state.client, lines:state.lines, ivaPct});
+  toast(ok ? "Pressupost desat." : "No s'ha pogut desar.");
 });
 
 async function loadHistory(){
@@ -1041,20 +1054,6 @@ function applyHistorySortUI(){
     b.textContent = sortLabel(b.dataset.field) + (active ? (historySort.dir==="desc"?" \u2193":" \u2191") : "");
   });
 }
-function sortedHistory(){
-  const arr = historyCache.slice();
-  const {field, dir} = historySort;
-  arr.sort((a,b)=>{
-    let va, vb;
-    if(field==="name"){ va=((a.client&&a.client.name)||"").toLowerCase(); vb=((b.client&&b.client.name)||"").toLowerCase(); }
-    else if(field==="total"){ va=a.total||0; vb=b.total||0; }
-    else { va=a.updatedAt||a.createdAt||0; vb=b.updatedAt||b.createdAt||0; }
-    if(va<vb) return dir==="asc"?-1:1;
-    if(va>vb) return dir==="asc"?1:-1;
-    return 0;
-  });
-  return arr;
-}
 document.querySelectorAll(".hist-sort-btn").forEach(btn=>{
   btn.addEventListener("click", ()=>{
     const f = btn.dataset.field;
@@ -1070,11 +1069,22 @@ document.getElementById("hist-search").addEventListener("input", (e)=>{
   historySearchQuery = e.target.value;
   renderHistory();
 });
-function filteredHistory(){
-  const arr = sortedHistory();
+
+/* Filtra primer (el que descarta la cerca) i ordena nomes el que queda. */
+function visibleHistory(){
   const q = historySearchQuery.trim().toLowerCase();
-  if(!q) return arr;
-  return arr.filter(item => ((item.client&&item.client.name)||"").toLowerCase().includes(q));
+  let arr = q ? historyCache.filter(item => ((item.client&&item.client.name)||"").toLowerCase().includes(q)) : historyCache.slice();
+  const {field, dir} = historySort;
+  arr.sort((a,b)=>{
+    let va, vb;
+    if(field==="name"){ va=((a.client&&a.client.name)||"").toLowerCase(); vb=((b.client&&b.client.name)||"").toLowerCase(); }
+    else if(field==="total"){ va=a.total||0; vb=b.total||0; }
+    else { va=a.updatedAt||a.createdAt||0; vb=b.updatedAt||b.createdAt||0; }
+    if(va<vb) return dir==="asc"?-1:1;
+    if(va>vb) return dir==="asc"?1:-1;
+    return 0;
+  });
+  return arr;
 }
 
 function renderHistory(){
@@ -1083,7 +1093,7 @@ function renderHistory(){
   wrap.innerHTML="";
   if(!sbReady){ wrap.innerHTML='<p class="empty-note">Inicia sessió per veure l\'historial compartit.</p>'; return; }
   if(historyCache.length===0){ wrap.innerHTML='<p class="empty-note">Encara no hi ha cap pressupost desat.</p>'; return; }
-  const list = filteredHistory();
+  const list = visibleHistory();
   if(list.length===0){ wrap.innerHTML='<p class="empty-note">Cap resultat per a aquesta cerca.</p>'; return; }
   list.forEach(q=>{
     const row=document.createElement("div"); row.className="hist-row";
@@ -1096,13 +1106,9 @@ function renderHistory(){
     const amt=document.createElement("div"); amt.className="amount"; amt.textContent=money(q.total||0);
     right.appendChild(amt);
     const icons=document.createElement("div"); icons.className="icons";
-    const editB=document.createElement("button"); editB.className="icon-btn"; editB.type="button"; editB.title="Edita"; editB.textContent="\u270E";
-    editB.addEventListener("click", ()=>loadQuote(q));
-    const dupB=document.createElement("button"); dupB.className="icon-btn"; dupB.type="button"; dupB.title="Duplica"; dupB.textContent="\u29C9";
-    dupB.addEventListener("click", ()=>duplicateQuote(q));
-    const delB=document.createElement("button"); delB.className="icon-btn"; delB.type="button"; delB.title="Elimina"; delB.textContent="\u2715";
-    delB.addEventListener("click", ()=>deleteQuote(q));
-    icons.appendChild(editB); icons.appendChild(dupB); icons.appendChild(delB);
+    icons.appendChild(iconButton("\u270E", "Edita", ()=>loadQuote(q)));
+    icons.appendChild(iconButton("\u29C9", "Duplica", ()=>duplicateQuote(q)));
+    icons.appendChild(iconButton("\u2715", "Elimina", ()=>deleteQuote(q)));
     right.appendChild(icons);
     row.appendChild(right);
     wrap.appendChild(row);
@@ -1119,25 +1125,21 @@ function loadQuote(q){
 }
 async function duplicateQuote(q){
   const newQuote = {
-    quoteId: "q_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+    quoteId: uid("q_"),
     createdAt: Date.now(),
     client: Object.assign({}, q.client||{}),
     lines: JSON.parse(JSON.stringify(q.lines||[])),
     ivaPct: q.ivaPct||21,
   };
-  if(sbReady){
-    try{
-      await sb.from("quotes").upsert({
-        quote_id: newQuote.quoteId,
-        created_at: new Date(newQuote.createdAt).toISOString(),
-        updated_at: new Date().toISOString(),
-        client: newQuote.client, lines: newQuote.lines, iva_pct: newQuote.ivaPct,
-      });
-    }catch(e){}
+  const ok = await saveQuoteToSupabase(newQuote);
+  if(ok){
+    historyCache.unshift(Object.assign({}, newQuote, {
+      updatedAt: newQuote.createdAt,
+      total: computeQuoteTotal(newQuote.lines, newQuote.ivaPct),
+    }));
   }
   loadQuote(newQuote);
-  toast("Pressupost duplicat. Ja el pots editar.");
-  loadHistory();
+  toast(ok ? "Pressupost duplicat. Ja el pots editar." : "Pressupost duplicat, pero no s'ha pogut desar a l'historial compartit.");
 }
 async function deleteQuote(q){
   if(!confirm("Segur que vols eliminar aquest pressupost? No es pot desfer.")) return;
