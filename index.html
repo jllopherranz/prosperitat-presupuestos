@@ -194,13 +194,21 @@
   .export-row .btn{font-size:13px;}
   a.wa-link{text-decoration:none;}
 
+  .hist-sort{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;}
+  .hist-sort-btn{
+    border:1.5px solid var(--border); background:#fff; color:var(--muted); border-radius:999px;
+    padding:6px 13px; font-size:12.5px; font-weight:600; cursor:pointer;
+  }
+  .hist-sort-btn.active{background:var(--accent); border-color:var(--accent); color:#fff;}
+
   .hist-row{
-    border:1.5px solid var(--border); border-radius:11px; padding:12px; margin-bottom:9px; cursor:pointer;
+    border:1.5px solid var(--border); border-radius:11px; padding:12px; margin-bottom:9px;
     display:flex; justify-content:space-between; gap:10px; align-items:center;
   }
   .hist-row:hover{border-color:var(--accent);}
   .hist-row .info b{display:block; font-size:14px;}
   .hist-row .info span{font-size:12.5px; color:var(--muted);}
+  .hist-row .right{display:flex; flex-direction:column; align-items:flex-end; gap:6px; white-space:nowrap;}
   .hist-row .amount{font-weight:800; font-family:"Archivo"; font-size:15px;}
   .status-chip{font-size:10.5px; font-weight:700; text-transform:uppercase; padding:2px 8px; border-radius:999px; background:var(--success-soft); color:var(--success); margin-left:8px;}
 
@@ -316,6 +324,11 @@
   <section id="view-history" style="display:none">
     <div class="card">
       <h2>Pressupostos desats</h2>
+      <div class="hist-sort">
+        <button type="button" class="hist-sort-btn" data-field="updatedAt">Data</button>
+        <button type="button" class="hist-sort-btn" data-field="total">Preu</button>
+        <button type="button" class="hist-sort-btn" data-field="name">Nom</button>
+      </div>
       <div id="hist-list"><div class="empty-note">Carregant historial…</div></div>
     </div>
   </section>
@@ -1014,20 +1027,66 @@ async function loadHistory(){
   }catch(e){ historyCache = []; }
   renderHistory();
 }
+
+/* ---------- Ordenació de l'historial ---------- */
+let historySort = {field:"updatedAt", dir:"desc"};
+function sortLabel(field){ return field==="updatedAt" ? "Data" : field==="total" ? "Preu" : "Nom"; }
+function applyHistorySortUI(){
+  document.querySelectorAll(".hist-sort-btn").forEach(b=>{
+    const active = b.dataset.field===historySort.field;
+    b.classList.toggle("active", active);
+    b.textContent = sortLabel(b.dataset.field) + (active ? (historySort.dir==="desc"?" \u2193":" \u2191") : "");
+  });
+}
+function sortedHistory(){
+  const arr = historyCache.slice();
+  const {field, dir} = historySort;
+  arr.sort((a,b)=>{
+    let va, vb;
+    if(field==="name"){ va=((a.client&&a.client.name)||"").toLowerCase(); vb=((b.client&&b.client.name)||"").toLowerCase(); }
+    else if(field==="total"){ va=a.total||0; vb=b.total||0; }
+    else { va=a.updatedAt||a.createdAt||0; vb=b.updatedAt||b.createdAt||0; }
+    if(va<vb) return dir==="asc"?-1:1;
+    if(va>vb) return dir==="asc"?1:-1;
+    return 0;
+  });
+  return arr;
+}
+document.querySelectorAll(".hist-sort-btn").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    const f = btn.dataset.field;
+    if(historySort.field===f){ historySort.dir = historySort.dir==="desc"?"asc":"desc"; }
+    else { historySort.field=f; historySort.dir = f==="name" ? "asc" : "desc"; }
+    renderHistory();
+  });
+});
+
 function renderHistory(){
+  applyHistorySortUI();
   const wrap=document.getElementById("hist-list");
   wrap.innerHTML="";
   if(!sbReady){ wrap.innerHTML='<p class="empty-note">Inicia sessió per veure l\'historial compartit.</p>'; return; }
   if(historyCache.length===0){ wrap.innerHTML='<p class="empty-note">Encara no hi ha cap pressupost desat.</p>'; return; }
-  historyCache.forEach(q=>{
+  sortedHistory().forEach(q=>{
     const row=document.createElement("div"); row.className="hist-row";
     const info=document.createElement("div"); info.className="info";
     const b=document.createElement("b"); b.textContent=(q.client&&q.client.name)?q.client.name:"(sense nom)"; info.appendChild(b);
     const sp=document.createElement("span"); sp.textContent=new Date(q.updatedAt||q.createdAt||Date.now()).toLocaleDateString("ca-ES")+" · "+(q.lines?q.lines.length:0)+" partides"; info.appendChild(sp);
     row.appendChild(info);
+
+    const right=document.createElement("div"); right.className="right";
     const amt=document.createElement("div"); amt.className="amount"; amt.textContent=money(q.total||0);
-    row.appendChild(amt);
-    row.addEventListener("click", ()=>loadQuote(q));
+    right.appendChild(amt);
+    const icons=document.createElement("div"); icons.className="icons";
+    const editB=document.createElement("button"); editB.className="icon-btn"; editB.type="button"; editB.title="Edita"; editB.textContent="\u270E";
+    editB.addEventListener("click", ()=>loadQuote(q));
+    const dupB=document.createElement("button"); dupB.className="icon-btn"; dupB.type="button"; dupB.title="Duplica"; dupB.textContent="\u29C9";
+    dupB.addEventListener("click", ()=>duplicateQuote(q));
+    const delB=document.createElement("button"); delB.className="icon-btn"; delB.type="button"; delB.title="Elimina"; delB.textContent="\u2715";
+    delB.addEventListener("click", ()=>deleteQuote(q));
+    icons.appendChild(editB); icons.appendChild(dupB); icons.appendChild(delB);
+    right.appendChild(icons);
+    row.appendChild(right);
     wrap.appendChild(row);
   });
 }
@@ -1039,6 +1098,40 @@ function loadQuote(q){
   setTab("new");
   renderAll();
   toast("Pressupost carregat per editar.");
+}
+async function duplicateQuote(q){
+  const newQuote = {
+    quoteId: "q_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+    createdAt: Date.now(),
+    client: Object.assign({}, q.client||{}),
+    lines: JSON.parse(JSON.stringify(q.lines||[])),
+    ivaPct: q.ivaPct||21,
+  };
+  if(sbReady){
+    try{
+      await sb.from("quotes").upsert({
+        quote_id: newQuote.quoteId,
+        created_at: new Date(newQuote.createdAt).toISOString(),
+        updated_at: new Date().toISOString(),
+        client: newQuote.client, lines: newQuote.lines, iva_pct: newQuote.ivaPct,
+      });
+    }catch(e){}
+  }
+  loadQuote(newQuote);
+  toast("Pressupost duplicat. Ja el pots editar.");
+  loadHistory();
+}
+async function deleteQuote(q){
+  if(!confirm("Segur que vols eliminar aquest pressupost? No es pot desfer.")) return;
+  if(!sbReady){ toast("Inicia sessió per eliminar."); return; }
+  try{
+    const {error} = await sb.from("quotes").delete().eq("quote_id", q.quoteId);
+    if(error) throw error;
+    toast("Pressupost eliminat.");
+    loadHistory();
+  }catch(e){
+    toast("No s'ha pogut eliminar.");
+  }
 }
 
 /* ---------- Logo per al PDF (es carrega una vegada com a data URL) ---------- */
