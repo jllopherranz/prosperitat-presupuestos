@@ -280,7 +280,7 @@
       </div>
       <div class="row2">
         <div class="field"><label for="c-phone">Telèfon</label><input type="tel" id="c-phone"></div>
-        <div class="field"><label for="c-date">Data</label><input type="text" id="c-date" readonly></div>
+        <div class="field"><label for="c-date">Data</label><input type="text" id="c-date"></div>
       </div>
       <div class="field dict-wrap">
         <label for="c-address">Adreça / obra</label><textarea id="c-address" rows="1" class="autogrow"></textarea>
@@ -608,7 +608,7 @@ function freshState(){
     tab:"new",
     quoteId: uid("q_"),
     createdAt:Date.now(),
-    client:{name:"",phone:"",address:"",notes:"",lang:"ca"},
+    client:{name:"",phone:"",address:"",notes:"",lang:"ca",date:todayStr()},
     lines:[],
     ivaPct:21,
     draft:freshDraft(),
@@ -1060,12 +1060,12 @@ function renderTotals(){
 document.getElementById("t-iva").addEventListener("input", renderTotals);
 
 /* ---------- Client fields binding ---------- */
-["c-name","c-phone","c-address","c-notes"].forEach(id=>{
+["c-name","c-phone","c-address","c-notes","c-date"].forEach(id=>{
   const el=document.getElementById(id);
   el.addEventListener("input", ()=>{ syncClientField(el); autoGrow(el); });
 });
 function syncClientField(el){
-  const map={"c-name":"name","c-phone":"phone","c-address":"address","c-notes":"notes"};
+  const map={"c-name":"name","c-phone":"phone","c-address":"address","c-notes":"notes","c-date":"date"};
   const key=map[el.id];
   if(key) state.client[key]=el.value;
 }
@@ -1074,7 +1074,7 @@ function renderClient(){
   document.getElementById("c-phone").value = state.client.phone||"";
   document.getElementById("c-address").value = state.client.address||"";
   document.getElementById("c-notes").value = state.client.notes||"";
-  document.getElementById("c-date").value = todayStr();
+  document.getElementById("c-date").value = state.client.date||todayStr();
   ["c-name","c-address","c-notes"].forEach(id=>autoGrow(document.getElementById(id)));
   document.querySelectorAll(".lang-btn").forEach(b=>b.classList.toggle("active", b.dataset.lang===(state.client.lang||"ca")));
 }
@@ -1177,7 +1177,7 @@ function renderHistory(){
 }
 function loadQuote(q){
   state = Object.assign(freshState(), {
-    quoteId:q.quoteId, createdAt:q.createdAt, client:Object.assign({lang:"ca"}, q.client||{}), lines:q.lines||[], ivaPct:q.ivaPct||21,
+    quoteId:q.quoteId, createdAt:q.createdAt, client:Object.assign({lang:"ca",date:todayStr()}, q.client||{}), lines:q.lines||[], ivaPct:q.ivaPct||21,
   });
   document.getElementById("t-iva").value = state.ivaPct;
   setTab("new");
@@ -1258,7 +1258,7 @@ document.getElementById("btn-pdf").addEventListener("click", async ()=>{
     doc.text(T.presupuesto, 196, 13, {align:"right"});
     doc.setFont("helvetica","normal"); doc.setFontSize(9);
     doc.text(T.num+": "+state.quoteId.slice(-8).toUpperCase(), 196, 19, {align:"right"});
-    doc.text(T.data+": "+todayStr(), 196, 24, {align:"right"});
+    doc.text(T.data+": "+(state.client.date||todayStr()), 196, 24, {align:"right"});
 
     let y=40; doc.setFont("helvetica","bold"); doc.setFontSize(10.5); doc.text(T.client, 14, y);
     doc.setFont("helvetica","normal"); doc.setFontSize(10);
