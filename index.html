@@ -351,9 +351,6 @@
 
 /* ---------- Dades del sector: categories, subtipus i atributs ---------- */
 const CATS = [
-  {key:"altres", label:"Altres / instal·lacions", color:"var(--cat-altres)", hint:"Obra especial a mida", subtypes:[
-    {key:"especial", label:"Obra especial", note:"A mida", unit:"unitat", attrs:["descripcio"]},
-  ]},
   {key:"alumini", label:"Alumini", color:"var(--cat-alumini)", hint:"Finestres, portes, persianes, baranes, reixes...", subtypes:[
     {key:"armari", label:"Armaris", unit:"unitat", attrs:["acabat","descripcio"]},
     {key:"baranaalumini", label:"Baranes", unit:"ml", attrs:["acabat","descripcio"]},
@@ -393,8 +390,11 @@ const CATS = [
     {key:"sostrevidre", label:"Sostre / claraboia", unit:"m2", attrs:["gruix","aspecte"]},
     {key:"taula", label:"Taules i prestatges", unit:"unitat", attrs:["gruix","descripcio"]},
     {key:"temperat", label:"Temperat", unit:"m2", attrs:["gruix","aspecte"]},
-    {key:"especial", label:"Treball especial", unit:"unitat", attrs:["descripcio"]},
     {key:"vitrina", label:"Vitrina / aparador", unit:"unitat", attrs:["gruix","descripcio"]},
+    {key:"especial", label:"Treball especial", unit:"unitat", attrs:["descripcio"]},
+  ]},
+  {key:"altres", label:"Altres / instal·lacions", color:"var(--cat-altres)", hint:"Obra especial a mida", subtypes:[
+    {key:"especial", label:"Obra especial", note:"A mida", unit:"unitat", attrs:["descripcio"]},
   ]},
 ];
 

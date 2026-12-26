@@ -6,3 +6,9 @@
   o publicar res.
 - Aquesta instrucció és permanent i s'aplica a qualsevol sessió futura en
   aquest repositori, no només a la conversa on es va donar.
+- Dins de cada categoria (`CATS` a `index.html`), els subtipus es llisten per
+  ordre alfabètic, **excepte "Treball especial"**, que sempre ha d'anar
+  l'últim de la seva categoria, encara que trenqui l'ordre alfabètic.
+- Les categories principals (pas 1) també es llisten per ordre alfabètic,
+  **excepte "Altres / instal·lacions"**, que sempre ha d'anar l'última,
+  encara que trenqui l'ordre alfabètic.
