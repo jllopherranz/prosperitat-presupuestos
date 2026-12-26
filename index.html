@@ -379,7 +379,7 @@ const CATS = [
   ]},
   {key:"vidre", label:"Vidre", color:"var(--cat-vidre)", hint:"Vidres, miralls, barana, portes, decoratiu...", subtypes:[
     {key:"baranavidre", label:"Barana", unit:"ml", attrs:["gruix","descripcio"]},
-    {key:"cambra", label:"Cambra", note:"Doble / triple", unit:"m2", attrs:["gruix","aspecte"]},
+    {key:"cambra", label:"Cambra", note:"Doble / triple", unit:"m2", attrs:["cambratipus","vidrecambra","gruix","aspecte"]},
     {key:"decoratiu", label:"Decoratiu / imprès", unit:"m2", attrs:["descripcio"]},
     {key:"escala", label:"Escales", unit:"unitat", attrs:["gruix","descripcio"]},
     {key:"laminat", label:"Laminat", note:"Seguretat", unit:"m2", attrs:["gruix","aspecte"]},
@@ -401,6 +401,8 @@ const ATTR_META = {
   aspecte: {label:"Aspecte", type:"select", options:["Transparent","Mate / esmerilat","Serigrafiat"]},
   lama: {label:"Tipus de lama", type:"select", options:["Lama fixa","Lama orientable"]},
   teixit: {label:"Teixit", type:"select", options:["Fibra de vidre","Fibra de niló","Metàl·lic reforçat"]},
+  cambratipus: {label:"Tipus de càmera", type:"select", options:["Doble","Triple"]},
+  vidrecambra: {label:"Vidre de la càmera", type:"select", options:["Bàsic","Control solar","Baix emissiu","Seguretat (laminat)"]},
   descripcio: {label:"Descripció / detall", type:"text", dict:true},
 };
 
@@ -434,7 +436,8 @@ const ES_SUB = {
 };
 const ES_ATTR_LABEL = {
   sistema:"Sistema de apertura", acabat:"Acabado", color:"Color", rpt:"Rotura de puente térmico",
-  vidre:"Tipo de vidrio", gruix:"Grosor", aspecte:"Aspecto", lama:"Tipo de lama", teixit:"Tejido", descripcio:"Descripción / detalle",
+  vidre:"Tipo de vidrio", gruix:"Grosor", aspecte:"Aspecto", lama:"Tipo de lama", teixit:"Tejido",
+  cambratipus:"Tipo de cámara", vidrecambra:"Vidrio de la cámara", descripcio:"Descripción / detalle",
 };
 const ES_OPTION = {
   sistema: {"Corredissa":"Corredera","Practicable":"Practicable","Oscil·lobatent":"Oscilobatiente","Fixa":"Fija","Plegable (fuelle)":"Plegable (fuelle)"},
@@ -444,6 +447,8 @@ const ES_OPTION = {
   aspecte: {"Transparent":"Transparente","Mate / esmerilat":"Mate / esmerilado","Serigrafiat":"Serigrafiado"},
   lama: {"Lama fixa":"Lama fija","Lama orientable":"Lama orientable"},
   teixit: {"Fibra de vidre":"Fibra de vidrio","Fibra de niló":"Fibra de nylon","Metàl·lic reforçat":"Metálico reforzado"},
+  cambratipus: {"Doble":"Doble","Triple":"Triple"},
+  vidrecambra: {"Bàsic":"Básico","Control solar":"Control solar","Baix emissiu":"Bajo emisivo","Seguretat (laminat)":"Seguridad (laminado)"},
   color: {
     "RAL 9010 – Blanc pur":"RAL 9010 – Blanco puro", "RAL 9016 – Blanc tràfic":"RAL 9016 – Blanco tráfico",
     "RAL 9006 – Alumini blanc":"RAL 9006 – Aluminio blanco", "RAL 9007 – Alumini gris":"RAL 9007 – Aluminio gris",
