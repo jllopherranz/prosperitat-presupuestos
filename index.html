@@ -139,7 +139,7 @@
     display:flex; flex-direction:column; gap:6px; min-height:64px;
   }
   .opt-card .swatch{width:22px; height:7px; border-radius:4px; background:var(--accent);}
-  .opt-card .opt-note{font-weight:500; font-size:11.5px; color:var(--muted); margin-top:-3px;}
+  .opt-card .opt-note{font-weight:500; font-size:11.5px; color:var(--muted); margin-top:-3px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
   .opt-card:hover{border-color:var(--accent);}
   .opt-card.selected{border-color:var(--accent); background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent);}
 
@@ -352,7 +352,7 @@ const CATS = [
   {key:"altres", label:"Altres / instal·lacions", color:"var(--cat-altres)", hint:"Obra especial a mida", subtypes:[
     {key:"especial", label:"Obra especial", note:"A mida", unit:"unitat", attrs:["descripcio"]},
   ]},
-  {key:"alumini", label:"Alumini", color:"var(--cat-alumini)", hint:"Finestres, portes, persianes, baranes...", subtypes:[
+  {key:"alumini", label:"Alumini", color:"var(--cat-alumini)", hint:"Finestres, portes...", subtypes:[
     {key:"armari", label:"Armaris", unit:"unitat", attrs:["acabat","descripcio"]},
     {key:"baranaalumini", label:"Baranes", unit:"ml", attrs:["acabat","descripcio"]},
     {key:"sostrealumini", label:"Fals sostre", note:"Bany / lavabo", unit:"m2", attrs:["acabat","descripcio"]},
@@ -364,20 +364,20 @@ const CATS = [
     {key:"reixa", label:"Reixes", unit:"m2", attrs:["acabat","descripcio"]},
     {key:"valla", label:"Separació terrassa", note:"Lama o vidre", unit:"ml", attrs:["acabat","descripcio"]},
   ]},
-  {key:"mampares", label:"Mampares", color:"var(--cat-mampares)", hint:"Dutxa, banyera, cortina de vidre...", subtypes:[
+  {key:"mampares", label:"Mampares", color:"var(--cat-mampares)", hint:"Dutxa, banyera...", subtypes:[
     {key:"abatible", label:"Abatible", unit:"m2", attrs:["vidre","acabat"]},
     {key:"angular", label:"Angular", unit:"m2", attrs:["vidre","acabat"]},
     {key:"corredera", label:"Corredera", unit:"m2", attrs:["vidre","acabat"]},
     {key:"cortina", label:"Cortina de vidre", note:"Tancament de terrassa", unit:"ml", attrs:["vidre","acabat"]},
     {key:"fixa", label:"Fixa", unit:"m2", attrs:["vidre","acabat"]},
   ]},
-  {key:"mosquiteres", label:"Mosquiteres", color:"var(--cat-mosquiteres)", hint:"Corredera, enrotllable, plissada...", subtypes:[
+  {key:"mosquiteres", label:"Mosquiteres", color:"var(--cat-mosquiteres)", hint:"Corredera, enrotllable...", subtypes:[
     {key:"corredera", label:"Corredera", unit:"m2", attrs:["acabat","teixit"]},
     {key:"enrotllable", label:"Enrotllable", unit:"m2", attrs:["acabat","teixit"]},
     {key:"fixa", label:"Fixa / practicable", unit:"m2", attrs:["acabat","teixit"]},
     {key:"plissada", label:"Plissada", unit:"m2", attrs:["acabat","teixit"]},
   ]},
-  {key:"vidre", label:"Vidre", color:"var(--cat-vidre)", hint:"Miralls, portes de vidre, baranes...", subtypes:[
+  {key:"vidre", label:"Vidre", color:"var(--cat-vidre)", hint:"Temperat, laminat, cambra...", subtypes:[
     {key:"baranavidre", label:"Barana", unit:"ml", attrs:["gruix","descripcio"]},
     {key:"cambra", label:"Cambra", note:"Doble / triple", unit:"m2", attrs:["gruix","aspecte"]},
     {key:"decoratiu", label:"Decoratiu / imprès", unit:"m2", attrs:["descripcio"]},
