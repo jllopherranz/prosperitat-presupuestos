@@ -199,11 +199,17 @@
   .hist-row{
     border:1.5px solid var(--border); border-radius:11px; padding:12px; margin-bottom:9px;
     display:flex; justify-content:space-between; gap:10px; align-items:center;
+    cursor:pointer;
   }
   .hist-row .info b{display:block; font-size:14px;}
   .hist-row .info span{font-size:12.5px; color:var(--muted);}
   .hist-row .right{display:flex; flex-direction:row; align-items:center; gap:10px; white-space:nowrap;}
   .hist-row .amount{font-weight:800; font-family:"Archivo"; font-size:15px;}
+  .hist-row .icons{gap:8px;}
+  .hist-row .icon-btn{
+    width:34px; height:34px; border-radius:8px; border:1.5px solid var(--text); background:#eef1f2;
+    color:var(--text); font-size:15px; font-weight:700;
+  }
   .status-chip{font-size:10.5px; font-weight:700; text-transform:uppercase; padding:2px 8px; border-radius:999px; background:var(--success-soft); color:var(--success); margin-left:8px;}
 
   .banner{
@@ -899,7 +905,7 @@ document.getElementById("wz-next").addEventListener("click", async ()=>{
 /* ---------- Botons d'icona (edita/duplica/elimina) compartits entre partides i historial ---------- */
 function iconButton(symbol, title, onClick){
   const btn=document.createElement("button"); btn.type="button"; btn.className="icon-btn"; btn.title=title; btn.textContent=symbol;
-  btn.addEventListener("click", onClick);
+  btn.addEventListener("click", (e)=>{ e.stopPropagation(); onClick(e); });
   return btn;
 }
 
@@ -1074,6 +1080,7 @@ function renderHistory(){
   if(list.length===0){ wrap.innerHTML='<p class="empty-note">Cap resultat per a aquesta cerca.</p>'; return; }
   list.forEach(q=>{
     const row=document.createElement("div"); row.className="hist-row";
+    row.addEventListener("click", ()=>loadQuote(q));
     const info=document.createElement("div"); info.className="info";
     const b=document.createElement("b"); b.textContent=(q.client&&q.client.name)?q.client.name:"(sense nom)"; info.appendChild(b);
     const sp=document.createElement("span"); sp.textContent=new Date(q.updatedAt||q.createdAt||Date.now()).toLocaleDateString("ca-ES")+" · "+(q.lines?q.lines.length:0)+" partides"; info.appendChild(sp);
