@@ -150,6 +150,8 @@
   }
   .chip:hover{border-color:var(--accent);}
   .chip.selected{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .chip-custom-input{width:100%; margin-top:8px; padding:10px 11px; border:1.5px solid var(--border); border-radius:9px; background:#fff; color:var(--text); font-size:16px;}
+  .chip-custom-input:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);}
 
   .wizard-actions{display:flex; justify-content:space-between; gap:10px; margin-top:4px;}
   .btn{
@@ -397,7 +399,7 @@ const ATTR_META = {
   acabat: {label:"Acabat", type:"select", options:["Blanc estàndard","Lacat (RAL)","Anoditzat","Imitació fusta"]},
   rpt: {label:"Trencament de pont tèrmic", type:"select", options:["Amb RPT","Sense RPT"]},
   vidre: {label:"Tipus de vidre", type:"select", options:["Senzill","Doble (càmera)","Laminat de seguretat","Control solar","Baix emissiu"]},
-  gruix: {label:"Gruix", type:"select", options:["4 mm","5 mm","6 mm","8 mm","10 mm","12 mm","15 mm","19 mm"]},
+  gruix: {label:"Gruix", type:"select", custom:true, options:["4 mm","5 mm","6 mm","8 mm","10 mm","12 mm","15 mm","19 mm"]},
   aspecte: {label:"Aspecte", type:"select", options:["Transparent","Mate / esmerilat","Serigrafiat"]},
   lama: {label:"Tipus de lama", type:"select", options:["Lama fixa","Lama orientable"]},
   teixit: {label:"Teixit", type:"select", options:["Fibra de vidre","Fibra de niló","Metàl·lic reforçat"]},
@@ -522,6 +524,41 @@ function buildChipGroup(options, currentValue, onSelect){
     grid.appendChild(chip);
   });
   return grid;
+}
+function buildChipGroupWithCustom(options, currentValue, onSelect){
+  const wrap=document.createElement("div");
+  const isCustom = !!currentValue && !options.includes(currentValue);
+  const grid=document.createElement("div"); grid.className="chip-grid";
+  const customInput=document.createElement("input"); customInput.type="text"; customInput.className="chip-custom-input";
+  customInput.placeholder="Escriu-ho (p.ex. 7 mm)";
+  customInput.style.display = isCustom ? "" : "none";
+  if(isCustom) customInput.value = currentValue;
+
+  function selectChip(chipEl){ grid.querySelectorAll(".chip").forEach(c=>c.classList.remove("selected")); chipEl.classList.add("selected"); }
+
+  options.forEach(o=>{
+    const chip=document.createElement("button"); chip.type="button";
+    chip.className="chip"+(!isCustom && currentValue===o?" selected":""); chip.textContent=o;
+    chip.addEventListener("click", ()=>{
+      selectChip(chip);
+      customInput.style.display="none";
+      onSelect(o);
+    });
+    grid.appendChild(chip);
+  });
+  const otherChip=document.createElement("button"); otherChip.type="button";
+  otherChip.className="chip"+(isCustom?" selected":""); otherChip.textContent="Altre";
+  otherChip.addEventListener("click", ()=>{
+    selectChip(otherChip);
+    customInput.style.display="";
+    customInput.focus();
+    onSelect(customInput.value||"");
+  });
+  grid.appendChild(otherChip);
+  customInput.addEventListener("input", ()=>onSelect(customInput.value));
+
+  wrap.appendChild(grid); wrap.appendChild(customInput);
+  return wrap;
 }
 function fillColorOptions(container, acabat, currentValue){
   let opts = COLOR_OPTIONS_BY_ACABAT[acabat] || [];
@@ -804,10 +841,10 @@ function renderWizard(){
         field.appendChild(label);
         let input;
         if(meta.type==="select"){
-          input = buildChipGroup(meta.options, d.attrs[attrKey], (val)=>{
-            d.attrs[attrKey]=val;
-            if(attrKey==="acabat") updateColorOptions();
-          });
+          const onPick=(val)=>{ d.attrs[attrKey]=val; if(attrKey==="acabat") updateColorOptions(); };
+          input = meta.custom
+            ? buildChipGroupWithCustom(meta.options, d.attrs[attrKey], onPick)
+            : buildChipGroup(meta.options, d.attrs[attrKey], onPick);
         } else {
           input=document.createElement("textarea"); input.rows=1; input.className="autogrow"; input.id="attr-"+attrKey;
           label.setAttribute("for","attr-"+attrKey);
