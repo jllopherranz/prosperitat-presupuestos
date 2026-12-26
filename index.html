@@ -349,10 +349,10 @@
 
 /* ---------- Dades del sector: categories, subtipus i atributs ---------- */
 const CATS = [
-  {key:"altres", label:"Altres / instal·lacions", color:"var(--cat-altres)", subtypes:[
+  {key:"altres", label:"Altres / instal·lacions", color:"var(--cat-altres)", hint:"Obra especial a mida", subtypes:[
     {key:"especial", label:"Obra especial", note:"A mida", unit:"unitat", attrs:["descripcio"]},
   ]},
-  {key:"alumini", label:"Alumini", color:"var(--cat-alumini)", subtypes:[
+  {key:"alumini", label:"Alumini", color:"var(--cat-alumini)", hint:"Finestres, portes, persianes, baranes...", subtypes:[
     {key:"armari", label:"Armaris", unit:"unitat", attrs:["acabat","descripcio"]},
     {key:"baranaalumini", label:"Baranes", unit:"ml", attrs:["acabat","descripcio"]},
     {key:"sostrealumini", label:"Fals sostre", note:"Bany / lavabo", unit:"m2", attrs:["acabat","descripcio"]},
@@ -364,20 +364,20 @@ const CATS = [
     {key:"reixa", label:"Reixes", unit:"m2", attrs:["acabat","descripcio"]},
     {key:"valla", label:"Separació terrassa", note:"Lama o vidre", unit:"ml", attrs:["acabat","descripcio"]},
   ]},
-  {key:"mampares", label:"Mampares", color:"var(--cat-mampares)", subtypes:[
+  {key:"mampares", label:"Mampares", color:"var(--cat-mampares)", hint:"Dutxa, banyera, cortina de vidre...", subtypes:[
     {key:"abatible", label:"Abatible", unit:"m2", attrs:["vidre","acabat"]},
     {key:"angular", label:"Angular", unit:"m2", attrs:["vidre","acabat"]},
     {key:"corredera", label:"Corredera", unit:"m2", attrs:["vidre","acabat"]},
     {key:"cortina", label:"Cortina de vidre", note:"Tancament de terrassa", unit:"ml", attrs:["vidre","acabat"]},
     {key:"fixa", label:"Fixa", unit:"m2", attrs:["vidre","acabat"]},
   ]},
-  {key:"mosquiteres", label:"Mosquiteres", color:"var(--cat-mosquiteres)", subtypes:[
+  {key:"mosquiteres", label:"Mosquiteres", color:"var(--cat-mosquiteres)", hint:"Corredera, enrotllable, plissada...", subtypes:[
     {key:"corredera", label:"Corredera", unit:"m2", attrs:["acabat","teixit"]},
     {key:"enrotllable", label:"Enrotllable", unit:"m2", attrs:["acabat","teixit"]},
     {key:"fixa", label:"Fixa / practicable", unit:"m2", attrs:["acabat","teixit"]},
     {key:"plissada", label:"Plissada", unit:"m2", attrs:["acabat","teixit"]},
   ]},
-  {key:"vidre", label:"Vidre", color:"var(--cat-vidre)", subtypes:[
+  {key:"vidre", label:"Vidre", color:"var(--cat-vidre)", hint:"Miralls, portes de vidre, baranes...", subtypes:[
     {key:"baranavidre", label:"Barana", unit:"ml", attrs:["gruix","descripcio"]},
     {key:"cambra", label:"Cambra", note:"Doble / triple", unit:"m2", attrs:["gruix","aspecte"]},
     {key:"decoratiu", label:"Decoratiu / imprès", unit:"m2", attrs:["descripcio"]},
@@ -759,6 +759,7 @@ function renderWizard(){
       const card=document.createElement("button"); card.type="button"; card.className="opt-card"+(d.catKey===c.key?" selected":"");
       const sw=document.createElement("span"); sw.className="swatch"; sw.style.background=c.color; card.appendChild(sw);
       const b=document.createElement("b"); b.textContent=c.label; card.appendChild(b);
+      if(c.hint){ const nt=document.createElement("span"); nt.className="opt-note"; nt.textContent=c.hint; card.appendChild(nt); }
       card.addEventListener("click", ()=>{ d.catKey=c.key; d.subKey=null; d.attrs={}; goStep(2); });
       grid.appendChild(card);
     });
