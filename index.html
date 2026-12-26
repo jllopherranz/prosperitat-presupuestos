@@ -1242,10 +1242,9 @@ document.getElementById("btn-pdf").addEventListener("click", async ()=>{
     const {subtotal, ivaPct, ivaAmount, total} = computeTotals();
     const lang = state.client.lang==="es" ? "es" : "ca";
     const T = OUT_I18N[lang];
-    const ACCENT=[11,125,160], ACCENT_SOFT=[225,243,248];
+    const ACCENT=[11,125,160];
     const logo = await ensureLogoDataUrl();
 
-    doc.setFillColor(...ACCENT_SOFT); doc.rect(0,0,210,30,"F");
     doc.setDrawColor(...ACCENT); doc.setLineWidth(0.8); doc.line(0,30,210,30);
 
     const textX = logo ? 36 : 14;
@@ -1267,7 +1266,7 @@ document.getElementById("btn-pdf").addEventListener("click", async ()=>{
     y+=5; doc.text(T.telefon+": "+(state.client.phone||"-"), 14, y);
     y+=5; doc.text(T.adreca+": "+(state.client.address||"-"), 14, y);
 
-    y+=10;
+    y+=16;
     const colX=[14, 110, 145, 170];
     doc.setTextColor(...ACCENT); doc.setFont("helvetica","bold"); doc.setFontSize(9.5);
     doc.text(T.descripcio, colX[0], y); doc.text(T.mides, colX[1], y); doc.text(T.preu, colX[2], y); doc.text(T.import, colX[3], y);
@@ -1282,16 +1281,18 @@ document.getElementById("btn-pdf").addEventListener("click", async ()=>{
       doc.text(doc.splitTextToSize(out.dimsText, 32), colX[1], y);
       doc.text(money(line.price), colX[2], y);
       doc.text(money(line.lineTotal), colX[3], y);
-      y += Math.max(titleLines.length, 1)*4.6 + 3;
-      doc.setDrawColor(230,230,230); doc.setLineWidth(0.2); doc.line(14,y-1.5,196,y-1.5);
+      const rowH = Math.max(titleLines.length, 1)*4.6;
+      const dividerY = y + rowH + 2;
+      doc.setDrawColor(230,230,230); doc.setLineWidth(0.2); doc.line(14,dividerY,196,dividerY);
+      y = dividerY + 4;
     });
 
-    y+=4; doc.setTextColor(30,30,30); doc.setFontSize(9.5);
+    y+=6; doc.setTextColor(30,30,30); doc.setFontSize(9.5);
     doc.text(T.subtotal, 145, y); doc.text(money(subtotal), 178, y);
     y+=6; doc.text(T.iva+" ("+ivaPct+"%)", 145, y); doc.text(money(ivaAmount), 178, y);
-    y+=3; doc.setFillColor(...ACCENT_SOFT); doc.rect(130,y,66,10,"F");
-    y+=7; doc.setTextColor(...ACCENT); doc.setFont("helvetica","bold"); doc.setFontSize(12);
-    doc.text(T.total, 134, y); doc.text(money(total), 192, y, {align:"right"});
+    y+=4; doc.setDrawColor(...ACCENT); doc.setLineWidth(0.4); doc.line(130,y,196,y);
+    y+=6; doc.setTextColor(30,30,30); doc.setFont("helvetica","bold"); doc.setFontSize(10.5);
+    doc.text(T.total, 130, y); doc.text(money(total), 196, y, {align:"right"});
 
     if(state.client.notes){
       y+=15; doc.setTextColor(30,30,30); doc.setFont("helvetica","bold"); doc.setFontSize(9.5); doc.text(T.notes, 14, y);
