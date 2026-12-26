@@ -1270,7 +1270,8 @@ document.getElementById("btn-pdf").addEventListener("click", async ()=>{
     const colX=[14, 110, 145, 170];
     doc.setTextColor(...ACCENT); doc.setFont("helvetica","bold"); doc.setFontSize(9.5);
     doc.text(T.descripcio, colX[0], y); doc.text(T.mides, colX[1], y); doc.text(T.preu, colX[2], y); doc.text(T.import, colX[3], y);
-    y+=2; doc.setDrawColor(...ACCENT); doc.setLineWidth(0.3); doc.line(14,y,196,y); y+=5;
+    const ROW_LINE_H=3.65, ROW_ASCENT=2.3, ROW_DESCENT=0.7, ROW_GAP=3;
+    y+=2; doc.setDrawColor(...ACCENT); doc.setLineWidth(0.3); doc.line(14,y,196,y); y+=ROW_GAP+ROW_ASCENT;
     doc.setTextColor(30,30,30); doc.setFont("helvetica","normal"); doc.setFontSize(9);
     state.lines.forEach(line=>{
       if(y>265){ doc.addPage(); y=20; }
@@ -1281,10 +1282,10 @@ document.getElementById("btn-pdf").addEventListener("click", async ()=>{
       doc.text(doc.splitTextToSize(out.dimsText, 32), colX[1], y);
       doc.text(money(line.price), colX[2], y);
       doc.text(money(line.lineTotal), colX[3], y);
-      const rowH = Math.max(titleLines.length, 1)*4.6;
-      const dividerY = y + rowH + 2;
+      const bottom = y + (titleLines.length-1)*ROW_LINE_H + ROW_DESCENT;
+      const dividerY = bottom + ROW_GAP;
       doc.setDrawColor(230,230,230); doc.setLineWidth(0.2); doc.line(14,dividerY,196,dividerY);
-      y = dividerY + 4;
+      y = dividerY + ROW_GAP + ROW_ASCENT;
     });
 
     y+=6; doc.setTextColor(30,30,30); doc.setFontSize(9.5);
