@@ -275,6 +275,14 @@
         </div>
       </div>
       <div class="field dict-wrap">
+        <label for="c-obra">Nom de l'obra</label><textarea id="c-obra" rows="1" class="autogrow"></textarea>
+        <button type="button" class="dict-btn" data-dict-target="c-obra" title="Dictar" style="display:none">&#127908;</button>
+      </div>
+      <div class="field dict-wrap">
+        <label for="c-obra-adreca">Adreça de l'obra</label><textarea id="c-obra-adreca" rows="1" class="autogrow" placeholder="Si és diferent de l'adreça del client"></textarea>
+        <button type="button" class="dict-btn" data-dict-target="c-obra-adreca" title="Dictar" style="display:none">&#127908;</button>
+      </div>
+      <div class="field dict-wrap">
         <label for="c-name">Nom del client</label><textarea id="c-name" rows="1" class="autogrow"></textarea>
         <button type="button" class="dict-btn" data-dict-target="c-name" title="Dictar" style="display:none">&#127908;</button>
       </div>
@@ -283,7 +291,7 @@
         <div class="field"><label for="c-date">Data</label><input type="text" id="c-date"></div>
       </div>
       <div class="field dict-wrap">
-        <label for="c-address">Adreça / obra</label><textarea id="c-address" rows="1" class="autogrow"></textarea>
+        <label for="c-address">Adreça</label><textarea id="c-address" rows="1" class="autogrow"></textarea>
         <button type="button" class="dict-btn" data-dict-target="c-address" title="Dictar" style="display:none">&#127908;</button>
       </div>
       <div class="field dict-wrap">
@@ -475,13 +483,15 @@ const ES_OPTION = {
 };
 const OUT_I18N = {
   ca: {
-    presupuesto:"PRESSUPOST", num:"Núm.", data:"Data", client:"Client", nom:"Nom", telefon:"Telèfon", adreca:"Adreça / obra",
+    presupuesto:"PRESSUPOST", num:"Núm.", data:"Data", client:"Client", nom:"Nom", telefon:"Telèfon", adreca:"Adreça",
+    obra:"Obra", obraAdreca:"Adreça de l'obra",
     descripcio:"Descripció", mides:"Mides / Uds.", preu:"Preu", import:"Import", subtotal:"Subtotal", iva:"IVA", total:"TOTAL",
     notes:"Notes", disclaimer:"Pressupost orientatiu, subjecte a confirmació de mides definitives en obra. Vàlid 30 dies des de la data d'emissió.",
     subtitol:"Cristalleria i alumini", waTitle:"Pressupost La Prosperitat", waFooter:"(Pressupost orientatiu. El PDF complet s'adjunta per separat.)",
   },
   es: {
-    presupuesto:"PRESUPUESTO", num:"Núm.", data:"Fecha", client:"Cliente", nom:"Nombre", telefon:"Teléfono", adreca:"Dirección / obra",
+    presupuesto:"PRESUPUESTO", num:"Núm.", data:"Fecha", client:"Cliente", nom:"Nombre", telefon:"Teléfono", adreca:"Dirección",
+    obra:"Obra", obraAdreca:"Dirección de la obra",
     descripcio:"Descripción", mides:"Medidas / Uds.", preu:"Precio", import:"Importe", subtotal:"Subtotal", iva:"IVA", total:"TOTAL",
     notes:"Notas", disclaimer:"Presupuesto orientativo, sujeto a confirmación de medidas definitivas en obra. Válido 30 días desde la fecha de emisión.",
     subtitol:"Cristalería y aluminio", waTitle:"Presupuesto La Prosperitat", waFooter:"(Presupuesto orientativo. El PDF completo se adjunta por separado.)",
@@ -613,7 +623,7 @@ function freshState(){
     tab:"new",
     quoteId: uid("q_"),
     createdAt:Date.now(),
-    client:{name:"",phone:"",address:"",notes:"",lang:"ca",date:todayStr()},
+    client:{obra:"",obraAdreca:"",name:"",phone:"",address:"",notes:"",lang:"ca",date:todayStr()},
     lines:[],
     ivaPct:21,
     draft:freshDraft(),
@@ -1065,22 +1075,24 @@ function renderTotals(){
 document.getElementById("t-iva").addEventListener("input", renderTotals);
 
 /* ---------- Client fields binding ---------- */
-["c-name","c-phone","c-address","c-notes","c-date"].forEach(id=>{
+["c-obra","c-obra-adreca","c-name","c-phone","c-address","c-notes","c-date"].forEach(id=>{
   const el=document.getElementById(id);
   el.addEventListener("input", ()=>{ syncClientField(el); autoGrow(el); });
 });
 function syncClientField(el){
-  const map={"c-name":"name","c-phone":"phone","c-address":"address","c-notes":"notes","c-date":"date"};
+  const map={"c-obra":"obra","c-obra-adreca":"obraAdreca","c-name":"name","c-phone":"phone","c-address":"address","c-notes":"notes","c-date":"date"};
   const key=map[el.id];
   if(key) state.client[key]=el.value;
 }
 function renderClient(){
+  document.getElementById("c-obra").value = state.client.obra||"";
+  document.getElementById("c-obra-adreca").value = state.client.obraAdreca||"";
   document.getElementById("c-name").value = state.client.name||"";
   document.getElementById("c-phone").value = state.client.phone||"";
   document.getElementById("c-address").value = state.client.address||"";
   document.getElementById("c-notes").value = state.client.notes||"";
   document.getElementById("c-date").value = state.client.date||todayStr();
-  ["c-name","c-address","c-notes"].forEach(id=>autoGrow(document.getElementById(id)));
+  ["c-obra","c-obra-adreca","c-name","c-address","c-notes"].forEach(id=>autoGrow(document.getElementById(id)));
   document.querySelectorAll(".lang-btn").forEach(b=>b.classList.toggle("active", b.dataset.lang===(state.client.lang||"ca")));
 }
 document.querySelectorAll(".lang-btn").forEach(btn=>{
@@ -1267,9 +1279,11 @@ document.getElementById("btn-pdf").addEventListener("click", async ()=>{
 
     let y=40; doc.setFont("helvetica","bold"); doc.setFontSize(10.5); doc.text(T.client, 14, y);
     doc.setFont("helvetica","normal"); doc.setFontSize(10);
+    if(state.client.obra){ y+=6; doc.text(T.obra+": "+state.client.obra, 14, y); }
     y+=6; doc.text(T.nom+": "+(state.client.name||"-"), 14, y);
     y+=5; doc.text(T.telefon+": "+(state.client.phone||"-"), 14, y);
     y+=5; doc.text(T.adreca+": "+(state.client.address||"-"), 14, y);
+    if(state.client.obraAdreca){ y+=5; doc.text(T.obraAdreca+": "+state.client.obraAdreca, 14, y); }
 
     y+=16;
     const colX=[14, 110, 145, 170];
