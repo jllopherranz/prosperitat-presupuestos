@@ -365,6 +365,7 @@ const CATS = [
     {key:"porta", label:"Portes", note:"Balcó / corredora", unit:"m2", attrs:["sistema","acabat","rpt","vidre"]},
     {key:"reixa", label:"Reixes", unit:"m2", attrs:["acabat","descripcio"]},
     {key:"valla", label:"Separació terrassa", note:"Lama o vidre", unit:"ml", attrs:["acabat","descripcio"]},
+    {key:"especial", label:"Treball especial", unit:"unitat", attrs:["descripcio"]},
   ]},
   {key:"mampares", label:"Mampares", color:"var(--cat-mampares)", hint:"Dutxa, banyera, cortina de vidre...", subtypes:[
     {key:"abatible", label:"Abatible", unit:"m2", attrs:["vidre","acabat"]},
@@ -372,12 +373,14 @@ const CATS = [
     {key:"corredera", label:"Corredera", unit:"m2", attrs:["vidre","acabat"]},
     {key:"cortina", label:"Cortina de vidre", note:"Tancament de terrassa", unit:"ml", attrs:["vidre","acabat"]},
     {key:"fixa", label:"Fixa", unit:"m2", attrs:["vidre","acabat"]},
+    {key:"especial", label:"Treball especial", unit:"unitat", attrs:["descripcio"]},
   ]},
   {key:"mosquiteres", label:"Mosquiteres", color:"var(--cat-mosquiteres)", hint:"Corredera, enrotllable, plissada, fixa...", subtypes:[
     {key:"corredera", label:"Corredera", unit:"m2", attrs:["acabat","teixit"]},
     {key:"enrotllable", label:"Enrotllable", unit:"m2", attrs:["acabat","teixit"]},
     {key:"fixa", label:"Fixa / practicable", unit:"m2", attrs:["acabat","teixit"]},
     {key:"plissada", label:"Plissada", unit:"m2", attrs:["acabat","teixit"]},
+    {key:"especial", label:"Treball especial", unit:"unitat", attrs:["descripcio"]},
   ]},
   {key:"vidre", label:"Vidre", color:"var(--cat-vidre)", hint:"Vidres, miralls, baranes, portes, sostres, escales, decoratius, disseny...", subtypes:[
     {key:"baranavidre", label:"Barana", unit:"ml", attrs:["gruix","descripcio"]},
@@ -390,6 +393,7 @@ const CATS = [
     {key:"sostrevidre", label:"Sostre / claraboia", unit:"m2", attrs:["gruix","aspecte"]},
     {key:"taula", label:"Taules i prestatges", unit:"unitat", attrs:["gruix","descripcio"]},
     {key:"temperat", label:"Temperat", unit:"m2", attrs:["gruix","aspecte"]},
+    {key:"especial", label:"Treball especial", unit:"unitat", attrs:["descripcio"]},
     {key:"vitrina", label:"Vitrina / aparador", unit:"unitat", attrs:["gruix","descripcio"]},
   ]},
 ];
@@ -435,6 +439,8 @@ const ES_SUB = {
   "mampares.cortina":"Cortina de vidrio (cerramiento de terraza)",
   "mosquiteres.corredera":"Corredera", "mosquiteres.enrotllable":"Enrollable", "mosquiteres.fixa":"Fija / practicable",
   "mosquiteres.plissada":"Plisada", "altres.especial":"Obra especial / a medida",
+  "vidre.especial":"Trabajo especial", "alumini.especial":"Trabajo especial",
+  "mampares.especial":"Trabajo especial", "mosquiteres.especial":"Trabajo especial",
 };
 const ES_ATTR_LABEL = {
   sistema:"Sistema de apertura", acabat:"Acabado", color:"Color", rpt:"Rotura de puente térmico",
