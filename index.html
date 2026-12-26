@@ -355,11 +355,11 @@ const CATS = [
     {key:"armari", label:"Armaris", unit:"unitat", attrs:["acabat","descripcio"]},
     {key:"baranaalumini", label:"Baranes", unit:"ml", attrs:["acabat","descripcio"]},
     {key:"sostrealumini", label:"Fals sostre", note:"Bany / lavabo", unit:"m2", attrs:["acabat","descripcio"]},
-    {key:"finestra", label:"Finestres", unit:"m2", attrs:["sistema","acabat","rpt","vidre"]},
+    {key:"finestra", label:"Finestres", unit:"m2", attrs:["sistema","acabat","rpt","vidre","persiana","motor"]},
     {key:"mallorquina", label:"Mallorquines", unit:"m2", attrs:["acabat","lama"]},
     {key:"portaautomatica", label:"Porta automàtica", note:"Local / comerç", unit:"m2", attrs:["sistema","acabat","rpt","vidre"]},
     {key:"portaentrada", label:"Porta d'entrada", note:"Habitatge", unit:"unitat", attrs:["acabat","rpt","descripcio"]},
-    {key:"porta", label:"Portes", note:"Balcó / corredora", unit:"m2", attrs:["sistema","acabat","rpt","vidre"]},
+    {key:"porta", label:"Portes", note:"Balcó / corredora", unit:"m2", attrs:["sistema","acabat","rpt","vidre","persiana","motor"]},
     {key:"reixa", label:"Reixes", unit:"m2", attrs:["acabat","descripcio"]},
     {key:"valla", label:"Separació terrassa", note:"Lama o vidre", unit:"ml", attrs:["acabat","descripcio"]},
     {key:"especial", label:"Treball especial", unit:"unitat", attrs:["descripcio"]},
@@ -409,6 +409,8 @@ const ATTR_META = {
   teixit: {label:"Teixit", type:"select", options:["Fibra de vidre","Fibra de niló","Metàl·lic reforçat"]},
   cambratipus: {label:"Tipus de càmera", type:"select", options:["Doble","Triple"]},
   vidrecambra: {label:"Vidre de la càmera", type:"select", options:["Bàsic","Control solar","Baix emissiu","Seguretat (laminat)"]},
+  persiana: {label:"Persiana", type:"select", options:["Sense persiana","Persiana d'obra","Persiana compacta"]},
+  motor: {label:"Motor", type:"select", options:["Sense motor","Amb motor","Amb motor i comandament"]},
   descripcio: {label:"Descripció / detall", type:"text", dict:true},
 };
 
@@ -445,7 +447,8 @@ const ES_SUB = {
 const ES_ATTR_LABEL = {
   sistema:"Sistema de apertura", acabat:"Acabado", color:"Color", rpt:"Rotura de puente térmico",
   vidre:"Tipo de vidrio", gruix:"Grosor", aspecte:"Aspecto", lama:"Tipo de lama", teixit:"Tejido",
-  cambratipus:"Tipo de cámara", vidrecambra:"Vidrio de la cámara", descripcio:"Descripción / detalle",
+  cambratipus:"Tipo de cámara", vidrecambra:"Vidrio de la cámara", persiana:"Persiana", motor:"Motor",
+  descripcio:"Descripción / detalle",
 };
 const ES_OPTION = {
   sistema: {"Corredissa":"Corredera","Practicable":"Practicable","Oscil·lobatent":"Oscilobatiente","Fixa":"Fija","Plegable (fuelle)":"Plegable (fuelle)"},
@@ -457,6 +460,8 @@ const ES_OPTION = {
   teixit: {"Fibra de vidre":"Fibra de vidrio","Fibra de niló":"Fibra de nylon","Metàl·lic reforçat":"Metálico reforzado"},
   cambratipus: {"Doble":"Doble","Triple":"Triple"},
   vidrecambra: {"Bàsic":"Básico","Control solar":"Control solar","Baix emissiu":"Bajo emisivo","Seguretat (laminat)":"Seguridad (laminado)"},
+  persiana: {"Sense persiana":"Sin persiana","Persiana d'obra":"Persiana de obra","Persiana compacta":"Persiana compacta"},
+  motor: {"Sense motor":"Sin motor","Amb motor":"Con motor","Amb motor i comandament":"Con motor y mando"},
   color: {
     "RAL 9010 – Blanc pur":"RAL 9010 – Blanco puro", "RAL 9016 – Blanc tràfic":"RAL 9016 – Blanco tráfico",
     "RAL 9006 – Alumini blanc":"RAL 9006 – Aluminio blanco", "RAL 9007 – Alumini gris":"RAL 9007 – Aluminio gris",
