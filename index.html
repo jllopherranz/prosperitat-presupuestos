@@ -348,37 +348,27 @@
 
 /* ---------- Dades del sector: categories, subtipus i atributs ---------- */
 const CATS = [
-  {key:"vidre", label:"Vidre", color:"var(--cat-vidre)", subtypes:[
-    {key:"cambra", label:"Vidre de cambra (doble/triple)", unit:"m2", attrs:["gruix","aspecte"]},
-    {key:"laminat", label:"Vidre laminat (seguretat)", unit:"m2", attrs:["gruix","aspecte"]},
-    {key:"temperat", label:"Vidre temperat", unit:"m2", attrs:["gruix","aspecte"]},
-    {key:"mirall", label:"Miralls", unit:"m2", attrs:["aspecte"]},
-    {key:"decoratiu", label:"Vidre decoratiu / imprès", unit:"m2", attrs:["descripcio"]},
-    {key:"portavidre", label:"Porta de vidre (sense marc)", unit:"m2", attrs:["sistema","gruix","aspecte"]},
-    {key:"sostrevidre", label:"Sostre / claraboia de vidre", unit:"m2", attrs:["gruix","aspecte"]},
-    {key:"vitrina", label:"Vitrina / aparador de vidre", unit:"unitat", attrs:["gruix","descripcio"]},
-    {key:"taula", label:"Taules i prestatges", unit:"unitat", attrs:["gruix","descripcio"]},
-    {key:"escala", label:"Escales de vidre", unit:"unitat", attrs:["gruix","descripcio"]},
-    {key:"baranavidre", label:"Barana de vidre", unit:"ml", attrs:["gruix","descripcio"]},
+  {key:"altres", label:"Altres / instal·lacions", color:"var(--cat-altres)", subtypes:[
+    {key:"especial", label:"Obra especial / a mida", unit:"unitat", attrs:["descripcio"]},
   ]},
   {key:"alumini", label:"Alumini", color:"var(--cat-alumini)", subtypes:[
-    {key:"finestra", label:"Finestres", unit:"m2", attrs:["sistema","acabat","rpt","vidre"]},
-    {key:"porta", label:"Portes (balcó / corredora)", unit:"m2", attrs:["sistema","acabat","rpt","vidre"]},
-    {key:"portaentrada", label:"Porta d'entrada / portal (habitatge)", unit:"unitat", attrs:["acabat","rpt","descripcio"]},
-    {key:"portaautomatica", label:"Porta automàtica (local / comerç)", unit:"m2", attrs:["sistema","acabat","rpt","vidre"]},
-    {key:"mallorquina", label:"Persianes mallorquines", unit:"m2", attrs:["acabat","lama"]},
-    {key:"baranaalumini", label:"Baranes d'alumini", unit:"ml", attrs:["acabat","descripcio"]},
     {key:"armari", label:"Armaris d'alumini", unit:"unitat", attrs:["acabat","descripcio"]},
-    {key:"reixa", label:"Reixes", unit:"m2", attrs:["acabat","descripcio"]},
+    {key:"baranaalumini", label:"Baranes d'alumini", unit:"ml", attrs:["acabat","descripcio"]},
     {key:"sostrealumini", label:"Fals sostre d'alumini (bany)", unit:"m2", attrs:["acabat","descripcio"]},
+    {key:"finestra", label:"Finestres", unit:"m2", attrs:["sistema","acabat","rpt","vidre"]},
+    {key:"mallorquina", label:"Persianes mallorquines", unit:"m2", attrs:["acabat","lama"]},
+    {key:"portaautomatica", label:"Porta automàtica (local / comerç)", unit:"m2", attrs:["sistema","acabat","rpt","vidre"]},
+    {key:"portaentrada", label:"Porta d'entrada / portal (habitatge)", unit:"unitat", attrs:["acabat","rpt","descripcio"]},
+    {key:"porta", label:"Portes (balcó / corredora)", unit:"m2", attrs:["sistema","acabat","rpt","vidre"]},
+    {key:"reixa", label:"Reixes", unit:"m2", attrs:["acabat","descripcio"]},
     {key:"valla", label:"Separació de terrassa / pati (lama o vidre)", unit:"ml", attrs:["acabat","descripcio"]},
   ]},
   {key:"mampares", label:"Mampares", color:"var(--cat-mampares)", subtypes:[
-    {key:"fixa", label:"Fixa", unit:"m2", attrs:["vidre","acabat"]},
-    {key:"corredera", label:"Corredera", unit:"m2", attrs:["vidre","acabat"]},
     {key:"abatible", label:"Abatible", unit:"m2", attrs:["vidre","acabat"]},
     {key:"angular", label:"Angular", unit:"m2", attrs:["vidre","acabat"]},
+    {key:"corredera", label:"Corredera", unit:"m2", attrs:["vidre","acabat"]},
     {key:"cortina", label:"Cortina de vidre (tancament de terrassa)", unit:"ml", attrs:["vidre","acabat"]},
+    {key:"fixa", label:"Fixa", unit:"m2", attrs:["vidre","acabat"]},
   ]},
   {key:"mosquiteres", label:"Mosquiteres", color:"var(--cat-mosquiteres)", subtypes:[
     {key:"corredera", label:"Corredera", unit:"m2", attrs:["acabat","teixit"]},
@@ -386,8 +376,18 @@ const CATS = [
     {key:"fixa", label:"Fixa / practicable", unit:"m2", attrs:["acabat","teixit"]},
     {key:"plissada", label:"Plissada", unit:"m2", attrs:["acabat","teixit"]},
   ]},
-  {key:"altres", label:"Altres / instal·lacions", color:"var(--cat-altres)", subtypes:[
-    {key:"especial", label:"Obra especial / a mida", unit:"unitat", attrs:["descripcio"]},
+  {key:"vidre", label:"Vidre", color:"var(--cat-vidre)", subtypes:[
+    {key:"baranavidre", label:"Barana de vidre", unit:"ml", attrs:["gruix","descripcio"]},
+    {key:"escala", label:"Escales de vidre", unit:"unitat", attrs:["gruix","descripcio"]},
+    {key:"mirall", label:"Miralls", unit:"m2", attrs:["aspecte"]},
+    {key:"portavidre", label:"Porta de vidre (sense marc)", unit:"m2", attrs:["sistema","gruix","aspecte"]},
+    {key:"sostrevidre", label:"Sostre / claraboia de vidre", unit:"m2", attrs:["gruix","aspecte"]},
+    {key:"taula", label:"Taules i prestatges", unit:"unitat", attrs:["gruix","descripcio"]},
+    {key:"cambra", label:"Vidre de cambra (doble/triple)", unit:"m2", attrs:["gruix","aspecte"]},
+    {key:"decoratiu", label:"Vidre decoratiu / imprès", unit:"m2", attrs:["descripcio"]},
+    {key:"laminat", label:"Vidre laminat (seguretat)", unit:"m2", attrs:["gruix","aspecte"]},
+    {key:"temperat", label:"Vidre temperat", unit:"m2", attrs:["gruix","aspecte"]},
+    {key:"vitrina", label:"Vitrina / aparador de vidre", unit:"unitat", attrs:["gruix","descripcio"]},
   ]},
 ];
 
