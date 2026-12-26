@@ -115,7 +115,7 @@
     width:100%; padding:10px 11px; border:1.5px solid var(--border); border-radius:9px; background:#fff; color:var(--text);
   }
   .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);}
-  .field textarea{resize:vertical; min-height:56px;}
+  .field textarea{resize:none; overflow:hidden; min-height:42px; line-height:1.4;}
   .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
   .dict-wrap{position:relative;}
   .dict-btn{
@@ -273,7 +273,7 @@
         </div>
       </div>
       <div class="field dict-wrap">
-        <label for="c-name">Nom del client</label><input type="text" id="c-name">
+        <label for="c-name">Nom del client</label><textarea id="c-name" rows="1" class="autogrow"></textarea>
         <button type="button" class="dict-btn" data-dict-target="c-name" title="Dictar" style="display:none">&#127908;</button>
       </div>
       <div class="row2">
@@ -281,12 +281,12 @@
         <div class="field"><label for="c-date">Data</label><input type="text" id="c-date" readonly></div>
       </div>
       <div class="field dict-wrap">
-        <label for="c-address">Adreça / obra</label><input type="text" id="c-address">
+        <label for="c-address">Adreça / obra</label><textarea id="c-address" rows="1" class="autogrow"></textarea>
         <button type="button" class="dict-btn" data-dict-target="c-address" title="Dictar" style="display:none">&#127908;</button>
       </div>
       <div class="field dict-wrap">
         <label for="c-notes">Notes generals</label>
-        <textarea id="c-notes" placeholder="Observacions de la visita, condicions especials..."></textarea>
+        <textarea id="c-notes" rows="2" class="autogrow" placeholder="Observacions de la visita, condicions especials..."></textarea>
         <button type="button" class="dict-btn" data-dict-target="c-notes" title="Dictar" style="display:none">&#127908;</button>
       </div>
     </div>
@@ -377,7 +377,7 @@ const CATS = [
     {key:"fixa", label:"Fixa / practicable", unit:"m2", attrs:["acabat","teixit"]},
     {key:"plissada", label:"Plissada", unit:"m2", attrs:["acabat","teixit"]},
   ]},
-  {key:"vidre", label:"Vidre", color:"var(--cat-vidre)", hint:"Temperat, laminat, cambra...", subtypes:[
+  {key:"vidre", label:"Vidre", color:"var(--cat-vidre)", hint:"Vidres, miralls, barana, portes, decoratiu...", subtypes:[
     {key:"baranavidre", label:"Barana", unit:"ml", attrs:["gruix","descripcio"]},
     {key:"cambra", label:"Cambra", note:"Doble / triple", unit:"m2", attrs:["gruix","aspecte"]},
     {key:"decoratiu", label:"Decoratiu / imprès", unit:"m2", attrs:["descripcio"]},
@@ -736,6 +736,13 @@ function renderWithPartial(el){
   const base = el.value;
   const partial = el.dataset.partial || "";
   el.value = base + (partial ? (base?" ":"") + partial : "");
+  autoGrow(el);
+}
+/* ---------- Els quadres de text creixen amb el contingut (dictat o text llarg) ---------- */
+function autoGrow(el){
+  if(!el || el.tagName!=="TEXTAREA") return;
+  el.style.height = "auto";
+  el.style.height = el.scrollHeight + "px";
 }
 
 /* ---------- Wizard: afegir partida ---------- */
@@ -797,10 +804,10 @@ function renderWizard(){
             if(attrKey==="acabat") updateColorOptions();
           });
         } else {
-          input=document.createElement("input"); input.type="text"; input.id="attr-"+attrKey;
+          input=document.createElement("textarea"); input.rows=1; input.className="autogrow"; input.id="attr-"+attrKey;
           label.setAttribute("for","attr-"+attrKey);
           input.value=d.attrs[attrKey]||"";
-          input.addEventListener("input", ()=>{ d.attrs[attrKey]=input.value; });
+          input.addEventListener("input", ()=>{ d.attrs[attrKey]=input.value; autoGrow(input); });
         }
         field.appendChild(input);
         if(meta.dict && dictation){
@@ -829,7 +836,7 @@ function renderWizard(){
       } else if(sub.unit==="ml"){
         measWrap.innerHTML = '<div class="field"><label for="dim-len">Longitud (m)</label><input type="number" id="dim-len" min="0" step="0.1"></div>';
       } else {
-        measWrap.innerHTML = '<div class="field dict-wrap"><label for="dim-note">Mides / detall (opcional)</label><input type="text" id="dim-note">'+
+        measWrap.innerHTML = '<div class="field dict-wrap"><label for="dim-note">Mides / detall (opcional)</label><textarea id="dim-note" rows="1" class="autogrow"></textarea>'+
           '<button type="button" class="dict-btn" data-dict-target="dim-note" title="Dictar" style="display:none">&#127908;</button></div>';
       }
       body.appendChild(measWrap);
@@ -842,8 +849,8 @@ function renderWizard(){
 
       const notesField=document.createElement("div"); notesField.className="field dict-wrap";
       const notesLabel=document.createElement("label"); notesLabel.textContent="Observacions d'aquesta partida (opcional)"; notesLabel.setAttribute("for","dim-notes");
-      const notesInput=document.createElement("textarea"); notesInput.id="dim-notes"; notesInput.value=d.notes||"";
-      notesInput.addEventListener("input", ()=>d.notes=notesInput.value);
+      const notesInput=document.createElement("textarea"); notesInput.id="dim-notes"; notesInput.rows=1; notesInput.className="autogrow"; notesInput.value=d.notes||"";
+      notesInput.addEventListener("input", ()=>{ d.notes=notesInput.value; autoGrow(notesInput); });
       notesField.appendChild(notesLabel); notesField.appendChild(notesInput);
       const notesDictBtn=document.createElement("button"); notesDictBtn.type="button"; notesDictBtn.className="dict-btn"; notesDictBtn.title="Dictar"; notesDictBtn.textContent="\u{1F3A4}"; notesDictBtn.style.display="none";
       notesDictBtn.dataset.dictTarget="dim-notes";
@@ -858,11 +865,13 @@ function renderWizard(){
       else if(sub.unit==="ml"){ document.getElementById("dim-len").value=d.length||""; }
       else { document.getElementById("dim-note").value=d.length||""; }
 
-      body.querySelectorAll("input[type=number], input[type=text]").forEach(inp=>{
+      body.querySelectorAll("textarea.autogrow").forEach(autoGrow);
+
+      body.querySelectorAll("input[type=number], input[type=text], textarea").forEach(inp=>{
         if(inp.id==="dim-w") inp.addEventListener("input",()=>d.w=inp.value);
         if(inp.id==="dim-h") inp.addEventListener("input",()=>d.h=inp.value);
         if(inp.id==="dim-len") inp.addEventListener("input",()=>d.length=inp.value);
-        if(inp.id==="dim-note") inp.addEventListener("input",()=>d.length=inp.value);
+        if(inp.id==="dim-note") inp.addEventListener("input",()=>{ d.length=inp.value; autoGrow(inp); });
         if(inp.id==="dim-qty") inp.addEventListener("input",()=>d.qty=inp.value);
         if(inp.id==="dim-price") inp.addEventListener("input",()=>d.price=inp.value);
       });
@@ -1005,7 +1014,7 @@ document.getElementById("t-iva").addEventListener("input", renderTotals);
 /* ---------- Client fields binding ---------- */
 ["c-name","c-phone","c-address","c-notes"].forEach(id=>{
   const el=document.getElementById(id);
-  el.addEventListener("input", ()=>syncClientField(el));
+  el.addEventListener("input", ()=>{ syncClientField(el); autoGrow(el); });
 });
 function syncClientField(el){
   const map={"c-name":"name","c-phone":"phone","c-address":"address","c-notes":"notes"};
@@ -1018,6 +1027,7 @@ function renderClient(){
   document.getElementById("c-address").value = state.client.address||"";
   document.getElementById("c-notes").value = state.client.notes||"";
   document.getElementById("c-date").value = todayStr();
+  ["c-name","c-address","c-notes"].forEach(id=>autoGrow(document.getElementById(id)));
   document.querySelectorAll(".lang-btn").forEach(b=>b.classList.toggle("active", b.dataset.lang===(state.client.lang||"ca")));
 }
 document.querySelectorAll(".lang-btn").forEach(btn=>{
