@@ -1279,12 +1279,13 @@ document.getElementById("btn-pdf").addEventListener("click", async ()=>{
       const titleTxt = out.title + (out.attrsText? " — "+out.attrsText : "") + (line.notes? " ("+line.notes+")" : "");
       const titleLines = doc.splitTextToSize(titleTxt, 92);
       doc.text(titleLines, colX[0], y);
-      doc.text(doc.splitTextToSize(out.dimsText, 32), colX[1], y);
-      doc.text(money(line.price), colX[2], y);
-      doc.text(money(line.lineTotal), colX[3], y);
+      const sideY = y + (titleLines.length-1)*ROW_LINE_H/2;
+      doc.text(doc.splitTextToSize(out.dimsText, 32), colX[1], sideY);
+      doc.text(money(line.price), colX[2], sideY);
+      doc.text(money(line.lineTotal), colX[3], sideY);
       const bottom = y + (titleLines.length-1)*ROW_LINE_H + ROW_DESCENT;
       const dividerY = bottom + ROW_GAP;
-      doc.setDrawColor(230,230,230); doc.setLineWidth(0.2); doc.line(14,dividerY,196,dividerY);
+      doc.setDrawColor(205,222,232); doc.setLineWidth(0.3); doc.line(14,dividerY,196,dividerY);
       y = dividerY + ROW_GAP + ROW_ASCENT;
     });
 
